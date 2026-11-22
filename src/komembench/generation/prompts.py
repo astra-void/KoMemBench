@@ -12,7 +12,7 @@ from komembench.models import ID, Record
 from komembench.planning.world import Plan, Scene, timeline
 from komembench.validation.alignment import Draft
 
-PROMPT_VERSION = "scene-v1"
+PROMPT_VERSION = "scene-v2"
 SONNET = "claude-sonnet-5-5"
 HAIKU = "claude-haiku-5-5"
 CONTEXT_BYTES = 2048
@@ -61,6 +61,7 @@ class Request(Record):
     target_messages: int
     preview_only: bool
     params: dict[str, Any]
+    pilot: bool = False
 
     @property
     def model(self) -> str:
@@ -69,6 +70,10 @@ class Request(Record):
     @property
     def max_tokens(self) -> int:
         return int(self.params["max_tokens"])
+
+    @property
+    def in_pilot(self) -> bool:
+        return self.pilot or self.scenario_id.startswith("pilot_")
 
     def payload(self) -> dict[str, Any]:
         return {"custom_id": self.custom_id, "params": self.params}
@@ -120,11 +125,14 @@ def allocate(plans: list[Plan], config: GenerationConfig) -> dict[tuple[str, str
     }
 
 
-def recent_context(previous: Draft) -> str:
-    context = "\n".join(
-        canonical(m.model_dump(mode="json", exclude={"event_ids"})) for m in previous.messages[-6:]
-    )
-    return context.encode()[-CONTEXT_BYTES:].decode(errors="ignore")
+def recent_context(previous: Draft) -> list[dict[str, Any]]:
+    turns: list[dict[str, Any]] = []
+    for message in reversed(previous.messages[-6:]):
+        candidate = [message.model_dump(mode="json", exclude={"event_ids"}), *turns]
+        if len(canonical(candidate).encode()) > CONTEXT_BYTES:
+            break
+        turns = candidate
+    return turns
 
 
 def make_request(
@@ -159,7 +167,7 @@ def make_request(
         fid
         for event in scene.events
         for fid in [*event.requires_current, event.replaces, event.shares]
-        if fid
+        if fid in state.facts
     }
     facts = []
     relevant_facts = (
@@ -186,7 +194,7 @@ def make_request(
         relevant_ids.add(fact.subject)
         if fact.entity_ref and isinstance(fact.value, str):
             relevant_ids.add(fact.value)
-    context = recent_context(previous) if previous else ""
+    context = recent_context(previous) if previous else []
     system = (
         files(__package__).joinpath(f"templates/{PROMPT_VERSION}.txt").read_text(encoding="utf-8")
     )
@@ -199,7 +207,7 @@ def make_request(
         "state": facts,
         "scene": scene.model_dump(mode="json"),
         "ambience": plan.ambience_by_scene.get(scene.id),
-        "previous_dialogue": context if context or not index else "(직전 대사 검토 후 주입)",
+        "previous_dialogue": "(직전 대사 검토 후 주입)" if index and preview_only else context,
     }
     output_config: dict[str, Any] = {
         "effort": "low",
@@ -213,6 +221,7 @@ def make_request(
         "output_config": output_config,
     }
     if model in {SONNET, HAIKU}:
+        params["inference_geo"] = "global"
         params["thinking"] = {"type": "between_tools" if model == SONNET else "disabled"}
     key = digest([plan.blueprint.world_id, plan.blueprint.scenario_id, scene.id])
     context_hash = digest(previous.model_dump(mode="json")) if previous else digest(None)

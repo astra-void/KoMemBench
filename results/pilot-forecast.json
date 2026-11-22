@@ -2,12 +2,14 @@
   "scenarios": 2,
   "scenes": 10,
   "messages": 300,
+  "questions": 12,
   "messages_by_model": {
-    "claude-haiku-5-5": 180,
-    "claude-sonnet-5-5": 120
+    "claude-sonnet-5-5": 120,
+    "claude-haiku-5-5": 180
   },
-  "estimated_usd": "0.07482355",
-  "reserved_usd": "0.19111260",
+  "estimated_usd": "0.07485860",
+  "reserved_usd": "0.19124490",
+  "pilot": true,
   "waves": [
     {
       "wave": 1,
@@ -39,53 +41,53 @@
     {
       "scenario_id": "pilot_radio",
       "scene_id": "rad_rehearsal",
-      "model": "claude-haiku-5-5",
+      "model": "claude-sonnet-5-5",
       "forecast": {
-        "estimated_input_tokens": 2762,
+        "estimated_input_tokens": 3228,
         "estimated_output_tokens": 2378,
-        "reserved_input_tokens": 9077,
+        "reserved_input_tokens": 10824,
         "max_output_tokens": 5012,
-        "estimated_usd": "0.0007326",
-        "reserved_usd": "0.00170685"
+        "estimated_usd": "0.015118",
+        "reserved_usd": "0.035884"
       }
     },
     {
       "scenario_id": "pilot_radio",
       "scene_id": "rad_missing",
-      "model": "claude-sonnet-5-5",
+      "model": "claude-haiku-5-5",
       "forecast": {
-        "estimated_input_tokens": 5537,
+        "estimated_input_tokens": 6000,
         "estimated_output_tokens": 2378,
-        "reserved_input_tokens": 19483,
+        "reserved_input_tokens": 21218,
         "max_output_tokens": 5012,
-        "estimated_usd": "0.017427",
-        "reserved_usd": "0.044543"
+        "estimated_usd": "0.0008945",
+        "reserved_usd": "0.0023139"
       }
     },
     {
       "scenario_id": "pilot_radio",
       "scene_id": "rad_search",
-      "model": "claude-haiku-5-5",
+      "model": "claude-sonnet-5-5",
       "forecast": {
-        "estimated_input_tokens": 5974,
+        "estimated_input_tokens": 6448,
         "estimated_output_tokens": 2378,
-        "reserved_input_tokens": 21122,
+        "reserved_input_tokens": 22900,
         "max_output_tokens": 5012,
-        "estimated_usd": "0.0008932",
-        "reserved_usd": "0.0023091"
+        "estimated_usd": "0.018338",
+        "reserved_usd": "0.04796"
       }
     },
     {
       "scenario_id": "pilot_radio",
       "scene_id": "rad_winddown",
-      "model": "claude-sonnet-5-5",
+      "model": "claude-haiku-5-5",
       "forecast": {
-        "estimated_input_tokens": 5144,
+        "estimated_input_tokens": 5607,
         "estimated_output_tokens": 2378,
-        "reserved_input_tokens": 18010,
+        "reserved_input_tokens": 19745,
         "max_output_tokens": 5012,
-        "estimated_usd": "0.017034",
-        "reserved_usd": "0.04307"
+        "estimated_usd": "0.00087485",
+        "reserved_usd": "0.00224025"
       }
     },
     {
@@ -93,12 +95,12 @@
       "scene_id": "rad_final",
       "model": "claude-sonnet-5-5",
       "forecast": {
-        "estimated_input_tokens": 5782,
+        "estimated_input_tokens": 6246,
         "estimated_output_tokens": 2378,
-        "reserved_input_tokens": 20400,
+        "reserved_input_tokens": 22143,
         "max_output_tokens": 5012,
-        "estimated_usd": "0.017672",
-        "reserved_usd": "0.04546"
+        "estimated_usd": "0.018136",
+        "reserved_usd": "0.047203"
       }
     },
     {
@@ -106,12 +108,12 @@
       "scene_id": "gal_meeting",
       "model": "claude-haiku-5-5",
       "forecast": {
-        "estimated_input_tokens": 2751,
+        "estimated_input_tokens": 3215,
         "estimated_output_tokens": 2378,
-        "reserved_input_tokens": 9035,
+        "reserved_input_tokens": 10775,
         "max_output_tokens": 5012,
-        "estimated_usd": "0.00073205",
-        "reserved_usd": "0.00170475"
+        "estimated_usd": "0.00075525",
+        "reserved_usd": "0.00179175"
       }
     },
     {
@@ -119,25 +121,25 @@
       "scene_id": "gal_walkthrough",
       "model": "claude-haiku-5-5",
       "forecast": {
-        "estimated_input_tokens": 5532,
+        "estimated_input_tokens": 5996,
         "estimated_output_tokens": 2378,
-        "reserved_input_tokens": 19463,
+        "reserved_input_tokens": 21205,
         "max_output_tokens": 5012,
-        "estimated_usd": "0.0008711",
-        "reserved_usd": "0.00222615"
+        "estimated_usd": "0.0008943",
+        "reserved_usd": "0.00231325"
       }
     },
     {
       "scenario_id": "pilot_gallery",
       "scene_id": "gal_message",
-      "model": "claude-sonnet-5-5",
+      "model": "claude-haiku-5-5",
       "forecast": {
-        "estimated_input_tokens": 5836,
+        "estimated_input_tokens": 6299,
         "estimated_output_tokens": 2378,
-        "reserved_input_tokens": 20605,
+        "reserved_input_tokens": 22340,
         "max_output_tokens": 5012,
-        "estimated_usd": "0.017726",
-        "reserved_usd": "0.045665"
+        "estimated_usd": "0.00090945",
+        "reserved_usd": "0.00237"
       }
     },
     {
@@ -145,25 +147,25 @@
       "scene_id": "gal_trial",
       "model": "claude-haiku-5-5",
       "forecast": {
-        "estimated_input_tokens": 5230,
+        "estimated_input_tokens": 5695,
         "estimated_output_tokens": 2378,
-        "reserved_input_tokens": 18333,
+        "reserved_input_tokens": 20075,
         "max_output_tokens": 5012,
-        "estimated_usd": "0.000856",
-        "reserved_usd": "0.00216965"
+        "estimated_usd": "0.00087925",
+        "reserved_usd": "0.00225675"
       }
     },
     {
       "scenario_id": "pilot_gallery",
       "scene_id": "gal_opening",
-      "model": "claude-haiku-5-5",
+      "model": "claude-sonnet-5-5",
       "forecast": {
-        "estimated_input_tokens": 5702,
+        "estimated_input_tokens": 6169,
         "estimated_output_tokens": 2378,
-        "reserved_input_tokens": 20102,
+        "reserved_input_tokens": 21852,
         "max_output_tokens": 5012,
-        "estimated_usd": "0.0008796",
-        "reserved_usd": "0.0022581"
+        "estimated_usd": "0.018059",
+        "reserved_usd": "0.046912"
       }
     }
   ]

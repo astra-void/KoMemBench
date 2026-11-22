@@ -2,7 +2,6 @@
 
 import itertools
 import re
-import unicodedata
 from collections import Counter
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -10,7 +9,7 @@ from typing import Literal
 
 from komembench.io import read_jsonl
 from komembench.models import Conversation, Gold, Question, Record, Split
-from komembench.validation.alignment import HANGUL, INTERNAL, Quality
+from komembench.validation.alignment import HANGUL, INTERNAL, Quality, text_signature
 
 
 class Identity(Record):
@@ -55,7 +54,7 @@ def validate_dataset(data: Dataset) -> Quality:
     quality.check(len(questions) == len(data.questions), "duplicate question ID")
     all_messages: set[str] = set()
     all_speakers: set[str] = set()
-    question_texts = [q.question.rstrip("?？. ") for q in data.questions]
+    question_texts = [text_signature(q.question) for q in data.questions]
     for conversation in data.conversations:
         speakers = {s.id for s in conversation.speakers}
         messages = conversation.messages
@@ -89,7 +88,9 @@ def validate_dataset(data: Dataset) -> Quality:
             )
             quality.check(
                 not INTERNAL.search(message.text)
-                and not any(q in message.text for q in question_texts if len(q) >= 8),
+                and not any(
+                    q in text_signature(message.text) for q in question_texts if len(q) >= 8
+                ),
                 f"{message.id}: leaked benchmark metadata or question",
             )
             quality.flag(not HANGUL.search(message.text), f"{message.id}: verify non-Hangul turn")
@@ -157,7 +158,7 @@ def validate_dataset(data: Dataset) -> Quality:
 
 
 def normalized_question(text: str) -> str:
-    return re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", text).casefold())
+    return text_signature(text)
 
 
 def validate_splits(datasets: list[Dataset]) -> Quality:

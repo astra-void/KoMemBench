@@ -1,6 +1,7 @@
 """Derive answers and evidence eligibility from the world timeline."""
 
-from komembench.models import Gold, Message, Question
+from komembench.io import digest
+from komembench.models import Message, Question, QuestionCandidate
 from komembench.planning.world import Plan, answer_at, timeline
 
 
@@ -9,7 +10,10 @@ def construct_questions(
     messages: list[Message],
     cutoff_turns: dict[str, int],
     alignments: dict[str, list[str]],
-) -> tuple[list[Question], list[Gold]]:
+    *,
+    opaque_ids: bool = False,
+    supplemental: dict[str, list[str]] | None = None,
+) -> tuple[list[Question], list[QuestionCandidate]]:
     blueprint = plan.blueprint
     states = timeline(blueprint)
     entities = {e.id: e for e in blueprint.entities}
@@ -21,7 +25,11 @@ def construct_questions(
     by_id = {message.id: message for message in messages}
     questions = []
     gold = []
+    supplemental = supplemental or {}
     for spec in blueprint.questions:
+        question_id = (
+            f"kmb_q_{digest([blueprint.scenario_id, spec.id])[:24]}" if opaque_ids else spec.id
+        )
         state = states[spec.scene_id]
         cutoff = cutoff_turns[spec.scene_id]
         accessible = sorted(fid for fid in state.facts if state.knows(spec.perspective, fid))
@@ -46,9 +54,23 @@ def construct_questions(
                 raise ValueError(
                     f"{spec.id}: evidence does not cover the structured reasoning facts"
                 )
+            for mid in supplemental.get(question_id, []):
+                if (
+                    mid not in by_id
+                    or by_id[mid].turn > cutoff
+                    or (
+                        spec.perspective is not None and spec.perspective not in by_id[mid].audience
+                    )
+                ):
+                    raise ValueError(
+                        f"{question_id}: supplemental evidence outside evaluation scope"
+                    )
+                evidence.append(mid)
+        elif question_id in supplemental:
+            raise ValueError(f"{question_id}: unanswerable questions cannot add required evidence")
         questions.append(
             Question(
-                question_id=spec.id,
+                question_id=question_id,
                 scenario_id=blueprint.scenario_id,
                 question=spec.text,
                 evaluation_turn=cutoff,
@@ -56,8 +78,8 @@ def construct_questions(
             )
         )
         gold.append(
-            Gold(
-                question_id=spec.id,
+            QuestionCandidate(
+                question_id=question_id,
                 answer_type=spec.answer_type,
                 canonical_answer=answer,
                 variants=spec.variants if answerable else [],
@@ -68,8 +90,8 @@ def construct_questions(
                 required_evidence_ids=sorted(set(evidence), key=lambda mid: by_id[mid].turn),
                 accessible_fact_ids=accessible,
                 supporting_fact_ids=spec.facts,
-                evidence_sufficiency="verified" if answerable else "not_applicable",
-                review_status="approved",
             )
         )
+    if not supplemental.keys() <= {question.question_id for question in questions}:
+        raise ValueError("supplemental evidence includes an unknown question ID")
     return questions, gold

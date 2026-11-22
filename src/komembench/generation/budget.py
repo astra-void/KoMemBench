@@ -3,7 +3,7 @@
 import fcntl
 import json
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -12,8 +12,15 @@ from typing import Annotated, Literal, Self
 
 from pydantic import AwareDatetime, Field, model_validator
 
-from komembench.generation.batch import Result, Transport, decode
-from komembench.generation.pricing import ABSOLUTE_CAP, ZERO, Forecast, Rates, forecast
+from komembench.generation.batch import Result, SubmissionRejected, Transport, decode
+from komembench.generation.pricing import (
+    ABSOLUTE_CAP,
+    DEFAULT_PILOT_CAP,
+    ZERO,
+    Forecast,
+    Rates,
+    forecast,
+)
 from komembench.generation.prompts import Request
 from komembench.io import digest, write_json
 from komembench.models import Record, Text
@@ -44,7 +51,11 @@ class Entry(Record):
     provider_id: str | None = None
     items: Annotated[list[Item], Field(min_length=1)]
     retry_reason: Text | None = None
-    state: Literal["reserved", "submitted", "reconciled"] = "reserved"
+    state: Literal["reserved", "submitted", "reconciled", "rejected"] = "reserved"
+
+    @property
+    def settled(self) -> bool:
+        return self.state in {"reconciled", "rejected"}
 
     @model_validator(mode="after")
     def consistency(self) -> Self:
@@ -52,7 +63,7 @@ class Entry(Record):
             raise ValueError("batch identity mismatch")
         if len({item.request.scene_key for item in self.items}) != len(self.items):
             raise ValueError("duplicate scene in batch")
-        if (self.state == "reserved") != (self.provider_id is None) or (
+        if (self.state in {"reserved", "rejected"}) != (self.provider_id is None) or (
             self.provider_id is not None and not BATCH_ID.fullmatch(self.provider_id)
         ):
             raise ValueError("invalid batch state or provider ID")
@@ -62,12 +73,14 @@ class Entry(Record):
                 request.preview_only
                 or request.attempt < 1
                 or item.forecast != forecast(request, item.rates)
-                or (self.state == "reconciled") != (item.result is not None)
+                or self.settled != (item.result is not None)
             ):
                 raise ValueError("invalid request, reservation, or reconciliation")
             if item.result is not None and (
                 item.result.custom_id != request.custom_id
                 or (item.result.usage is not None) != (item.result.provider_status == "succeeded")
+                or (self.state == "rejected")
+                != (item.result.provider_status == "submission_rejected")
             ):
                 raise ValueError("inconsistent results")
         return self
@@ -82,6 +95,7 @@ class LedgerData(Record):
     project: Literal["KoMemBench"] = "KoMemBench"
     ceiling_usd: Annotated[Decimal, Field(gt=0, le=ABSOLUTE_CAP)]
     entries: list[Entry] = Field(default_factory=list)
+    pilot_ceiling_usd: Annotated[Decimal, Field(gt=0, le=ABSOLUTE_CAP)] = DEFAULT_PILOT_CAP
 
     @model_validator(mode="after")
     def check_history(self) -> Self:
@@ -103,7 +117,7 @@ class LedgerData(Record):
                     or (request.attempt > 1 and not entry.retry_reason)
                 ):
                     raise ValueError("invalid request or retry history")
-                attempts[request.scene_key] = request.attempt, entry.state != "reconciled"
+                attempts[request.scene_key] = request.attempt, not entry.settled
                 request_ids.add(request.custom_id)
         return self
 
@@ -114,14 +128,36 @@ class LedgerData(Record):
     @property
     def pending(self) -> Decimal:
         return sum(
+            (i.forecast.reserved_usd for e in self.entries if not e.settled for i in e.items),
+            ZERO,
+        )
+
+    @property
+    def pilot_actual(self) -> Decimal:
+        return sum((i.actual for e in self.entries for i in e.items if i.request.in_pilot), ZERO)
+
+    @property
+    def pilot_pending(self) -> Decimal:
+        return sum(
             (
                 i.forecast.reserved_usd
                 for e in self.entries
-                if e.state != "reconciled"
+                if not e.settled
                 for i in e.items
+                if i.request.in_pilot
             ),
             ZERO,
         )
+
+    def commit(self, estimated: Decimal, pilot_estimated: Decimal) -> None:
+        projected = self.actual + self.pending + estimated
+        if projected > self.ceiling_usd:
+            raise BudgetError(f"projected commitment ${projected} exceeds ${self.ceiling_usd}")
+        pilot_projected = self.pilot_actual + self.pilot_pending + pilot_estimated
+        if pilot_estimated and pilot_projected > self.pilot_ceiling_usd:
+            raise BudgetError(
+                f"projected pilot commitment ${pilot_projected} exceeds ${self.pilot_ceiling_usd}"
+            )
 
     def summary(self) -> dict[str, object]:
         return {
@@ -129,6 +165,15 @@ class LedgerData(Record):
             "actual_usd": str(self.actual),
             "pending_reserved_usd": str(self.pending),
             "remaining_usd": str(self.ceiling_usd - self.actual - self.pending),
+            "pilot_ceiling_usd": str(self.pilot_ceiling_usd),
+            "pilot_actual_usd": str(self.pilot_actual),
+            "pilot_pending_reserved_usd": str(self.pilot_pending),
+            "pilot_remaining_usd": str(
+                min(
+                    self.ceiling_usd - self.actual - self.pending,
+                    self.pilot_ceiling_usd - self.pilot_actual - self.pilot_pending,
+                )
+            ),
             "batches": [
                 {
                     "local_id": entry.id,
@@ -176,8 +221,10 @@ class Ledger:
             finally:
                 fcntl.flock(handle, fcntl.LOCK_UN)
 
-    def initialize(self, ceiling: Decimal = ABSOLUTE_CAP) -> None:
-        data = LedgerData(ceiling_usd=ceiling)
+    def initialize(
+        self, ceiling: Decimal = ABSOLUTE_CAP, pilot_ceiling: Decimal = DEFAULT_PILOT_CAP
+    ) -> None:
+        data = LedgerData(ceiling_usd=ceiling, pilot_ceiling_usd=pilot_ceiling)
         with self.lock():
             if self.path.exists() or self.marker.exists():
                 raise BudgetError(
@@ -204,12 +251,21 @@ class Ledger:
         LedgerData.model_validate(serial)
         write_json(self.path, {"ledger": serial, "sha256": digest(serial)})
 
+    def set_pilot_ceiling(self, ceiling: Decimal) -> None:
+        with self.lock():
+            data = self.read()
+            data.pilot_ceiling_usd = ceiling
+            if ceiling < data.pilot_actual + data.pilot_pending:
+                raise BudgetError("pilot ceiling is below existing pilot commitments")
+            self.save(data)
+
     def reserve(
         self,
         requests: list[Request],
         prices: dict[str, Rates],
         retry_reason: str | None,
         expected_previous: dict[str, str],
+        recheck: Callable[[LedgerData], None] | None = None,
     ) -> Entry:
         items = [
             Item(request=r, rates=prices[r.model], forecast=forecast(r, prices[r.model]))
@@ -218,6 +274,8 @@ class Ledger:
         entry = Entry(id=entry_id(requests), items=items, retry_reason=retry_reason)
         with self.lock():
             data = self.read()
+            if recheck:
+                recheck(data)
             if any(existing.id == entry.id for existing in data.entries):
                 raise BudgetError("batch already reserved or submitted")
             for request in requests:
@@ -232,11 +290,10 @@ class Ledger:
                     or expected_previous.get(request.scene_key) != previous.request.custom_id
                 ):
                     raise BudgetError("scene already reserved or retry authorization is stale")
-            projected = (
-                data.actual + data.pending + sum((i.forecast.reserved_usd for i in items), ZERO)
+            data.commit(
+                sum((i.forecast.reserved_usd for i in items), ZERO),
+                sum((i.forecast.reserved_usd for i in items if i.request.in_pilot), ZERO),
             )
-            if projected > data.ceiling_usd:
-                raise BudgetError(f"projected commitment ${projected} exceeds ${data.ceiling_usd}")
             data.entries.append(entry)
             self.save(data)
         return entry
@@ -251,6 +308,21 @@ class Ledger:
                 raise BudgetError("local batch is already linked to a different provider batch")
             entry.provider_id = provider_id
             entry.state = "submitted"
+            self.save(data)
+
+    def record_rejection(self, local_id: str, issue: str) -> None:
+        with self.lock():
+            data = self.read()
+            entry = data.find(local_id)
+            if entry.state != "reserved":
+                raise BudgetError("batch is already linked or settled")
+            for item in entry.items:
+                item.result = Result(
+                    custom_id=item.request.custom_id,
+                    provider_status="submission_rejected",
+                    issue=issue,
+                )
+            entry.state = "rejected"
             self.save(data)
 
     def reconcile(self, local_id: str, provider_id: str, results: list[Result]) -> Entry:
@@ -288,13 +360,17 @@ def submit(
     confirmed: bool = False,
     retry_reason: str | None = None,
     expected_previous: dict[str, str] | None = None,
+    recheck: Callable[[LedgerData], None] | None = None,
 ) -> Entry:
     if not allowed or not confirmed:
         raise BudgetError("submission needs an explicit paid flag and affirmative confirmation")
-    entry = ledger.reserve(requests, rates, retry_reason, expected_previous or {})
+    entry = ledger.reserve(requests, rates, retry_reason, expected_previous or {}, recheck)
     try:
         remote = transport.create([request.payload() for request in requests])
         ledger.record_submission(entry.id, remote.id)
+    except SubmissionRejected as exc:
+        ledger.record_rejection(entry.id, str(exc))
+        raise BudgetError(f"{exc}; local batch {entry.id} settled without a provider ID") from exc
     except Exception as exc:
         raise BudgetError(
             f"submission outcome uncertain for {entry.id}; reservation retained, do not resubmit"
@@ -308,7 +384,7 @@ def retrieve(
     entry = ledger.read().find(local_id)
     if entry.provider_id and recovery_id and entry.provider_id != recovery_id:
         raise BudgetError("recovery ID differs from the recorded provider batch")
-    if entry.state == "reconciled":
+    if entry.settled:
         return entry
     provider_id = entry.provider_id or recovery_id
     if provider_id is None or not BATCH_ID.fullmatch(provider_id):

@@ -80,7 +80,10 @@ METRICS = (
     "evidence_recall",
     "evidence_f1",
     "complete_required_evidence",
+    "required_evidence_coverage_all_answerable",
     "temporal_state_correct",
+    "multi_hop_correct",
+    "character_knowledge_compliant",
     "knowledge_visibility_violation",
     "perspective_answerability_error",
 )
@@ -102,7 +105,9 @@ def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return result
 
 
-def evaluate(data: Dataset, submissions: list[Submission]) -> dict[str, Any]:
+def evaluate(
+    data: Dataset, submissions: list[Submission], *, track: str | None = None
+) -> dict[str, Any]:
     quality = validate_dataset(data)
     if quality.errors or data.gold is None:
         raise ValueError(f"evaluation requires valid private gold: {quality.errors}")
@@ -154,6 +159,14 @@ def evaluate(data: Dataset, submissions: list[Submission]) -> dict[str, Any]:
             else None
         )
         temporal = gold.category.value in {"temporal_state", "correction_contradiction"}
+        multi_hop = gold.category.value == "multi_hop"
+        perspective = question.perspective is not None
+        semantic_review = (
+            gold.answerable
+            and typed
+            and not exact
+            and gold.answer_type in {AnswerType.TEXT, AnswerType.ENTITY}
+        )
         rows.append(
             {
                 "question_id": gold.question_id,
@@ -175,7 +188,14 @@ def evaluate(data: Dataset, submissions: list[Submission]) -> dict[str, Any]:
                 "evidence_recall": recall,
                 "evidence_f1": evidence_f1,
                 "complete_required_evidence": complete,
+                "required_evidence_coverage_all_answerable": bool(complete) if required else None,
                 "temporal_state_correct": exact if temporal and gold.answerable else None,
+                "multi_hop_correct": exact if multi_hop and gold.answerable else None,
+                "character_knowledge_compliant": (
+                    answerability and not (inaccessible or future or invalid)
+                    if perspective and prediction and (ids is not None or not gold.answerable)
+                    else None
+                ),
                 "knowledge_visibility_violation": bool(inaccessible)
                 if ids is not None and question.perspective
                 else None,
@@ -187,12 +207,8 @@ def evaluate(data: Dataset, submissions: list[Submission]) -> dict[str, Any]:
                 "invalid_evidence_ids": invalid,
                 "future_evidence_ids": future,
                 "inaccessible_evidence_ids": inaccessible,
-                "flag_for_semantic_review": (
-                    gold.answerable
-                    and typed
-                    and not exact
-                    and gold.answer_type in {AnswerType.TEXT, AnswerType.ENTITY}
-                ),
+                "flag_for_semantic_review": semantic_review,
+                "semantic_equivalence_status": "unreviewed" if semantic_review else None,
             }
         )
     grouped = {}
@@ -203,9 +219,13 @@ def evaluate(data: Dataset, submissions: list[Submission]) -> dict[str, Any]:
         grouped[field] = {key: summary(group) for key, group in sorted(groups.items())}
     return {
         "schema_version": "0.1",
+        "evaluation_track": track,
         "aggregate": summary(rows),
         "groups": grouped,
         "questions": rows,
+        "unreviewed_semantic_equivalence_question_ids": [
+            row["question_id"] for row in rows if row["flag_for_semantic_review"]
+        ],
         "track_counts": {
             "answer_only": sum(
                 not row["evidence_available"] for row in rows if row["prediction_available"]

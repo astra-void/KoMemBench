@@ -350,6 +350,12 @@ def timeline(blueprint: Blueprint) -> dict[str, State]:
             continue
         for value in [answer, *question.variants]:
             validate_answer(question.answer_type, value)
+        if question.answer_type in {AnswerType.INTEGER, AnswerType.DATE} and any(
+            variant != answer for variant in question.variants
+        ):
+            raise ValueError(
+                f"{question.id}: typed variants cannot contradict the canonical answer"
+            )
         supporting = [events[event_id] for event_id in question.evidence_events]
         covered = {event.writes.id if event.writes else event.shares for event in supporting}
         if not set(question.facts) <= covered:

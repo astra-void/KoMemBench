@@ -4,23 +4,28 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Annotated, Any, Literal
+from typing import Any, Literal
 
 from pydantic import Field
 
 from komembench.generation.budget import Item, LedgerData
 from komembench.generation.pricing import Forecast, Rates, forecast
 from komembench.generation.prompts import GenerationConfig, Request, allocate, make_request
+from komembench.generation.question_review import QuestionReview as QuestionReview
+from komembench.generation.question_review import certified_gold, verify_questions
+from komembench.generation.scene_review import active_draft, read_review, revisions
+from komembench.generation.scene_review import review_path as review_path
 from komembench.io import digest, write_json, write_jsonl
-from komembench.models import ID, Conversation, Message, Record, Speaker, Text
+from komembench.models import Conversation, Message, QuestionCandidate, Record, Speaker
 from komembench.planning.questions import construct_questions
-from komembench.planning.world import Plan, Scene
+from komembench.planning.world import Plan
 from komembench.validation.alignment import (
     Draft,
     SceneReview,
     draft_hash,
     inspect_scene,
     materialize,
+    verify_review,
 )
 from komembench.validation.dataset import (
     Dataset,
@@ -29,14 +34,6 @@ from komembench.validation.dataset import (
     validate_dataset,
     validate_splits,
 )
-
-
-class QuestionReview(Record):
-    artifact_hash: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
-    reviewer: Text
-    reviewer_kind: Literal["human", "fixture_author"] = "human"
-    notes: Text
-    approved_question_ids: list[ID]
 
 
 class Candidate(Record):
@@ -50,24 +47,6 @@ class BatchPreview(Record):
     expected_previous: dict[str, str] = Field(default_factory=dict)
     estimated_usd: str
     reserved_usd: str
-
-
-def review_path(directory: Path, custom_id: str) -> Path:
-    return directory / "reviews" / f"{custom_id}.json"
-
-
-def read_review(directory: Path, item: Item, plan: Plan, scene: Scene) -> SceneReview | None:
-    path = review_path(directory, item.request.custom_id)
-    if not path.exists():
-        return None
-    review = SceneReview.model_validate_json(path.read_bytes())
-    if (
-        item.result is None
-        or item.result.draft is None
-        or (review.draft_hash != draft_hash(plan, scene, item.result.draft))
-    ):
-        raise ValueError(f"{scene.id}: review does not match the dialogue")
-    return review
 
 
 def assert_independent(plans: list[Plan]) -> None:
@@ -103,6 +82,8 @@ def dry_run(
     config: GenerationConfig,
     rates: dict[str, Rates],
     directory: Path,
+    *,
+    pilot: bool = False,
 ) -> dict[str, object]:
     assert_independent(plans)
     models = allocate(plans, config)
@@ -148,9 +129,11 @@ def dry_run(
         "scenarios": len(plans),
         "scenes": len(requests),
         "messages": sum(totals.values()),
+        "questions": sum(len(plan.blueprint.questions) for plan in plans),
         "messages_by_model": totals,
         "estimated_usd": details.estimated_usd,
         "reserved_usd": details.reserved_usd,
+        "pilot": pilot,
         "waves": waves,
         "requests": [
             {
@@ -185,6 +168,8 @@ def ready(
     data: LedgerData,
     directory: Path,
     retry_scene: str | None = None,
+    *,
+    pilot: bool = False,
 ) -> BatchPreview:
     assert_independent(plans)
     models = allocate(plans, config)
@@ -205,19 +190,19 @@ def ready(
             if item.result is None:
                 excluded[label] = "batch pending or outcome uncertain"
                 break
-            review = read_review(directory, item, plan, scene)
-            if review is not None and review.decision == "approved" and item.result.draft:
-                if review.reviewer_kind != "human":
-                    raise ValueError(f"{label}: hosted generation requires a human reviewer")
-                if inspect_scene(plan, scene, item.result.draft).errors:
+            draft = active_draft(directory, item, plan, scene)
+            review = read_review(directory, item, plan, scene, draft) if draft else None
+            if review is not None and review.decision == "approved" and draft:
+                if inspect_scene(plan, scene, draft).errors:
                     raise ValueError(f"{label}: approved draft fails automatic validation")
-                previous = item.result.draft
+                previous = draft
                 continue
-            failed = item.result.draft is None or (
-                review is not None and review.decision == "rejected"
+            manual = review is not None and review.decision == "manual_correction"
+            failed = not manual and (
+                draft is None
+                or (review is not None and review.decision in {"rejected", "regenerate"})
+                or bool(inspect_scene(plan, scene, draft).errors)
             )
-            if item.result.draft is not None:
-                failed = failed or bool(inspect_scene(plan, scene, item.result.draft).errors)
             if failed and label == retry_scene:
                 request = make_request(
                     plan, index, models[key], config, previous, attempt=item.request.attempt + 1
@@ -226,12 +211,16 @@ def ready(
                 expected_previous[request.scene_key] = item.request.custom_id
             else:
                 excluded[label] = (
-                    "failed; explicit retry required" if failed else "awaiting independent review"
+                    "manual_correction_requested"
+                    if manual
+                    else "failed; explicit retry required"
+                    if failed
+                    else "awaiting_human_review"
                 )
             break
     if retry_scene is not None and not requests:
         raise ValueError("retry must name a failed or rejected ready scenario/scene")
-    result = preview(requests, rates)
+    result = preview([request.model_copy(update={"pilot": pilot}) for request in requests], rates)
     result.excluded = excluded
     result.expected_previous = expected_previous
     return result
@@ -244,6 +233,8 @@ def assembled(
     *,
     source: Literal["hand-authored", "anthropic"],
     model_records: dict[str, dict[str, Any]] | None = None,
+    question_plan: Plan | None = None,
+    supplemental: dict[str, list[str]] | None = None,
 ) -> tuple[Dataset, dict[str, Any]]:
     blueprint = plan.blueprint
     required = {s.id for s in blueprint.scenes}
@@ -257,18 +248,37 @@ def assembled(
         draft = drafts[scene.id]
         review = review_records[scene.id]
         quality = inspect_scene(plan, scene, draft)
-        if source == "anthropic" and review.reviewer_kind != "human":
-            raise ValueError(f"{scene.id}: hosted generation requires a human reviewer")
+        if source == "anthropic":
+            verify_review(scene, draft, review)
         if quality.errors:
             raise ValueError(f"{scene.id}: {quality.errors}")
         if review.decision != "approved" or review.draft_hash != draft_hash(plan, scene, draft):
             raise ValueError(f"{scene.id}: missing or stale independent approval")
         realized, mapped = materialize(plan, scene, draft, len(messages) + 1)
+        if source == "anthropic":
+            assert review.evidence is not None
+            mapped = {
+                event: [realized[turn - 1].id for turn in turns]
+                for event, turns in review.evidence.items()
+            }
         messages.extend(realized)
         alignments.update(mapped)
         cutoffs[scene.id] = len(messages)
         scene_quality.append({"scene_id": scene.id, **quality.model_dump(mode="json")})
-    questions, gold = construct_questions(plan, messages, cutoffs, alignments)
+    if question_plan and (
+        question_plan.blueprint.model_dump(exclude={"questions"})
+        != blueprint.model_dump(exclude={"questions"})
+    ):
+        raise ValueError("question revision must preserve the submitted world and scenes")
+    annotations = question_plan or plan
+    questions, candidates = construct_questions(
+        annotations,
+        messages,
+        cutoffs,
+        alignments,
+        opaque_ids=source == "anthropic",
+        supplemental=supplemental,
+    )
     people = [Speaker(id=e.id, name=e.name) for e in blueprint.entities if e.kind == "person"]
     identity = Identity(
         scenario_id=blueprint.scenario_id,
@@ -293,7 +303,7 @@ def assembled(
             )
         ],
         questions=questions,
-        gold=gold,
+        gold=[certified_gold(c) for c in candidates] if source == "hand-authored" else None,
         identities=[identity],
     )
     quality = validate_dataset(data)
@@ -308,17 +318,30 @@ def assembled(
         "event_alignment": alignments,
         "generation_metadata": model_records or {},
         "scene_quality": scene_quality,
-        "scene_reviews": {k: v.model_dump(mode="json") for k, v in review_records.items()},
+        "scene_reviews": {
+            k: v.model_dump(mode="json", exclude_none=True) for k, v in review_records.items()
+        },
         "validation_status": "passed",
         "dataset_quality": quality.model_dump(mode="json"),
     }
+    if source == "anthropic":
+        provenance.update(
+            human_review_status="awaiting_human_review",
+            question_plan_hash=annotations.fingerprint,
+            question_candidates=[candidate.model_dump(mode="json") for candidate in candidates],
+            question_spec_ids={
+                question.question_id: spec.id
+                for question, spec in zip(questions, annotations.blueprint.questions, strict=True)
+            },
+        )
     return data, provenance
 
 
 def artifact_hash(dataset: Dataset, provenance: dict[str, Any]) -> str:
-    return digest(
-        [dataset.model_dump(mode="json"), provenance["plan_hash"], provenance["scene_reviews"]]
-    )
+    inputs = [dataset.model_dump(mode="json"), provenance["plan_hash"], provenance["scene_reviews"]]
+    if provenance["source"] == "anthropic":
+        inputs.extend([provenance["question_plan_hash"], provenance["question_candidates"]])
+    return digest(inputs)
 
 
 def write_dataset(
@@ -327,19 +350,31 @@ def write_dataset(
     provenance: dict[str, Any],
     review: QuestionReview,
 ) -> None:
-    if review.artifact_hash != artifact_hash(dataset, provenance) or set(
-        review.approved_question_ids
-    ) != {q.question_id for q in dataset.questions}:
+    question_ids = {q.question_id for q in dataset.questions}
+    if (
+        review.artifact_hash != artifact_hash(dataset, provenance)
+        or set(review.approved_question_ids) != question_ids
+        or len(review.approved_question_ids) != len(question_ids)
+    ):
         raise ValueError("question/evidence review must cover the exact dataset")
-    if provenance["source"] == "anthropic" and review.reviewer_kind != "human":
-        raise ValueError("hosted generation requires human question review")
+    if provenance["source"] == "anthropic":
+        candidates = [
+            QuestionCandidate.model_validate(row) for row in provenance["question_candidates"]
+        ]
+        agreement = verify_questions(dataset, candidates, review)
+        dataset = dataset.model_copy(update={"gold": [certified_gold(c) for c in candidates]})
+        provenance = {**provenance, "question_review_agreement": agreement}
+        provenance.pop("question_candidates")
+        quality = validate_dataset(dataset)
+        if quality.errors:
+            raise ValueError(f"dataset validation failed: {quality.errors}")
     assert dataset.gold is not None and dataset.identities is not None
     publish(
         directory,
         dataset,
         {
             **provenance,
-            "question_review": review.model_dump(mode="json"),
+            "question_review": review.model_dump(mode="json", exclude_none=True),
             "human_review_status": "approved"
             if review.reviewer_kind == "human"
             else "not_performed",
@@ -406,6 +441,8 @@ def collect(
     plan: Plan,
     data: LedgerData,
     directory: Path,
+    question_plan: Plan | None = None,
+    supplemental: dict[str, list[str]] | None = None,
 ) -> tuple[Dataset, dict[str, Any]]:
     drafts = {}
     reviews = {}
@@ -415,12 +452,13 @@ def collect(
     for index, scene in enumerate(plan.blueprint.scenes):
         probe = make_request(plan, index, default.sonnet, default, previous)
         item = find_scene_item(data, probe)
-        if item is None or item.result is None or item.result.draft is None:
+        if item is None or item.result is None:
             raise ValueError(f"{scene.id}: no completed draft")
-        review = read_review(directory, item, plan, scene)
-        if review is None or review.decision != "approved" or review.reviewer_kind != "human":
+        draft = active_draft(directory, item, plan, scene)
+        review = read_review(directory, item, plan, scene, draft) if draft else None
+        if draft is None or review is None or review.decision != "approved":
             raise ValueError(f"{scene.id}: independent approval is required")
-        previous = drafts[scene.id] = item.result.draft
+        previous = drafts[scene.id] = draft
         reviews[scene.id] = review
         entry = next(
             entry
@@ -440,8 +478,26 @@ def collect(
             "submitted_at": entry.created_at.isoformat(),
             "retrieved_at": item.result.retrieved_at.isoformat(),
             "billed_usage": item.result.raw_usage,
+            "actual_usd": str(item.actual),
+            "attempt": item.request.attempt,
+            "revisions": [
+                {
+                    "from_hash": r.from_hash,
+                    "draft_hash": draft_hash(plan, scene, r.draft),
+                    "editor": r.editor,
+                    "notes": r.notes,
+                    "corrected_at": r.corrected_at.isoformat(),
+                }
+                for r in revisions(directory, item, plan, scene)
+            ],
         }
     dataset, provenance = assembled(
-        plan, drafts, reviews, source="anthropic", model_records=metadata
+        plan,
+        drafts,
+        reviews,
+        source="anthropic",
+        model_records=metadata,
+        question_plan=question_plan,
+        supplemental=supplemental,
     )
     return dataset, {**provenance, "assembled_at": datetime.now(UTC).isoformat()}

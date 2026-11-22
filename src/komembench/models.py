@@ -93,7 +93,7 @@ class Question(Record):
     perspective: ID | None = None
 
 
-class Gold(Record):
+class QuestionCandidate(Record):
     schema_version: Literal["0.1"] = VERSION
     question_id: ID
     answer_type: AnswerType
@@ -106,20 +106,16 @@ class Gold(Record):
     required_evidence_ids: list[ID] = Field(default_factory=list)
     accessible_fact_ids: list[ID] = Field(default_factory=list)
     supporting_fact_ids: list[ID] = Field(default_factory=list)
-    evidence_sufficiency: Literal["verified", "not_applicable"]
-    review_status: Literal["approved"]
 
     @model_validator(mode="after")
     def coherent(self) -> Self:
         if self.answerable:
             if self.canonical_answer is None or not self.required_evidence_ids:
                 raise ValueError("answerable gold requires a canonical answer and evidence")
-            if self.evidence_sufficiency != "verified" or self.reasoning_depth < 1:
-                raise ValueError("answerable gold requires verified evidence and positive depth")
+            if self.reasoning_depth < 1:
+                raise ValueError("answerable gold requires positive depth")
         elif self.canonical_answer is not None or self.variants or self.required_evidence_ids:
             raise ValueError("unanswerable gold cannot carry an answer or required evidence")
-        elif self.evidence_sufficiency != "not_applicable":
-            raise ValueError("unanswerable gold must use not_applicable evidence sufficiency")
         for value in [self.canonical_answer, *self.variants]:
             if value is not None:
                 validate_answer(self.answer_type, value)
@@ -130,6 +126,17 @@ class Gold(Record):
         ):
             if len(set(identifiers)) != len(identifiers):
                 raise ValueError("duplicate private annotation ID")
+        return self
+
+
+class Gold(QuestionCandidate):
+    evidence_sufficiency: Literal["verified", "not_applicable"]
+    review_status: Literal["approved"]
+
+    @model_validator(mode="after")
+    def verified(self) -> Self:
+        if self.evidence_sufficiency != ("verified" if self.answerable else "not_applicable"):
+            raise ValueError("evidence sufficiency must match answerability")
         return self
 
 

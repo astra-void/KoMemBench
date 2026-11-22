@@ -1,5 +1,6 @@
 {
   "schema_version": "0.1",
+  "evaluation_track": null,
   "aggregate": {
     "questions": 12,
     "predictions": 12,
@@ -47,9 +48,21 @@
       "n": 7,
       "wilson_95": null
     },
+    "required_evidence_coverage_all_answerable": {
+      "value": 0.6,
+      "n": 10
+    },
     "temporal_state_correct": {
       "value": 0.5,
       "n": 2
+    },
+    "multi_hop_correct": {
+      "value": 1.0,
+      "n": 1
+    },
+    "character_knowledge_compliant": {
+      "value": 0.6666666666666666,
+      "n": 3
     },
     "knowledge_visibility_violation": {
       "value": 0.3333333333333333,
@@ -103,9 +116,21 @@
           "n": 1,
           "wilson_95": null
         },
+        "required_evidence_coverage_all_answerable": {
+          "value": 1.0,
+          "n": 1
+        },
         "temporal_state_correct": {
           "value": null,
           "n": 0
+        },
+        "multi_hop_correct": {
+          "value": null,
+          "n": 0
+        },
+        "character_knowledge_compliant": {
+          "value": 0.5,
+          "n": 2
         },
         "knowledge_visibility_violation": {
           "value": 0.5,
@@ -157,9 +182,21 @@
           "n": 1,
           "wilson_95": null
         },
+        "required_evidence_coverage_all_answerable": {
+          "value": 1.0,
+          "n": 1
+        },
         "temporal_state_correct": {
           "value": 0.0,
           "n": 1
+        },
+        "multi_hop_correct": {
+          "value": null,
+          "n": 0
+        },
+        "character_knowledge_compliant": {
+          "value": null,
+          "n": 0
         },
         "knowledge_visibility_violation": {
           "value": null,
@@ -211,7 +248,19 @@
           "n": 1,
           "wilson_95": null
         },
+        "required_evidence_coverage_all_answerable": {
+          "value": 0.5,
+          "n": 2
+        },
         "temporal_state_correct": {
+          "value": null,
+          "n": 0
+        },
+        "multi_hop_correct": {
+          "value": null,
+          "n": 0
+        },
+        "character_knowledge_compliant": {
           "value": null,
           "n": 0
         },
@@ -265,7 +314,19 @@
           "n": 1,
           "wilson_95": null
         },
+        "required_evidence_coverage_all_answerable": {
+          "value": 0.0,
+          "n": 1
+        },
         "temporal_state_correct": {
+          "value": null,
+          "n": 0
+        },
+        "multi_hop_correct": {
+          "value": 1.0,
+          "n": 1
+        },
+        "character_knowledge_compliant": {
           "value": null,
           "n": 0
         },
@@ -319,9 +380,21 @@
           "n": 1,
           "wilson_95": null
         },
+        "required_evidence_coverage_all_answerable": {
+          "value": 1.0,
+          "n": 1
+        },
         "temporal_state_correct": {
           "value": null,
           "n": 0
+        },
+        "multi_hop_correct": {
+          "value": null,
+          "n": 0
+        },
+        "character_knowledge_compliant": {
+          "value": 1.0,
+          "n": 1
         },
         "knowledge_visibility_violation": {
           "value": 0.0,
@@ -373,7 +446,19 @@
           "n": 1,
           "wilson_95": null
         },
+        "required_evidence_coverage_all_answerable": {
+          "value": 0.5,
+          "n": 2
+        },
         "temporal_state_correct": {
+          "value": null,
+          "n": 0
+        },
+        "multi_hop_correct": {
+          "value": null,
+          "n": 0
+        },
+        "character_knowledge_compliant": {
           "value": null,
           "n": 0
         },
@@ -427,7 +512,19 @@
           "n": 1,
           "wilson_95": null
         },
+        "required_evidence_coverage_all_answerable": {
+          "value": 1.0,
+          "n": 1
+        },
         "temporal_state_correct": {
+          "value": null,
+          "n": 0
+        },
+        "multi_hop_correct": {
+          "value": null,
+          "n": 0
+        },
+        "character_knowledge_compliant": {
           "value": null,
           "n": 0
         },
@@ -481,9 +578,21 @@
           "n": 0,
           "wilson_95": null
         },
+        "required_evidence_coverage_all_answerable": {
+          "value": 0.0,
+          "n": 1
+        },
         "temporal_state_correct": {
           "value": 1.0,
           "n": 1
+        },
+        "multi_hop_correct": {
+          "value": null,
+          "n": 0
+        },
+        "character_knowledge_compliant": {
+          "value": null,
+          "n": 0
         },
         "knowledge_visibility_violation": {
           "value": null,
@@ -535,7 +644,19 @@
           "n": 0,
           "wilson_95": null
         },
+        "required_evidence_coverage_all_answerable": {
+          "value": null,
+          "n": 0
+        },
         "temporal_state_correct": {
+          "value": null,
+          "n": 0
+        },
+        "multi_hop_correct": {
+          "value": null,
+          "n": 0
+        },
+        "character_knowledge_compliant": {
           "value": null,
           "n": 0
         },
@@ -591,9 +712,21 @@
           "n": 1,
           "wilson_95": null
         },
+        "required_evidence_coverage_all_answerable": {
+          "value": 0.3333333333333333,
+          "n": 3
+        },
         "temporal_state_correct": {
           "value": 1.0,
           "n": 1
+        },
+        "multi_hop_correct": {
+          "value": null,
+          "n": 0
+        },
+        "character_knowledge_compliant": {
+          "value": null,
+          "n": 0
         },
         "knowledge_visibility_violation": {
           "value": null,
@@ -645,9 +778,21 @@
           "n": 1,
           "wilson_95": null
         },
+        "required_evidence_coverage_all_answerable": {
+          "value": 0.0,
+          "n": 1
+        },
         "temporal_state_correct": {
           "value": null,
           "n": 0
+        },
+        "multi_hop_correct": {
+          "value": 1.0,
+          "n": 1
+        },
+        "character_knowledge_compliant": {
+          "value": 0.0,
+          "n": 1
         },
         "knowledge_visibility_violation": {
           "value": 1.0,
@@ -699,9 +844,21 @@
           "n": 5,
           "wilson_95": null
         },
+        "required_evidence_coverage_all_answerable": {
+          "value": 0.8333333333333334,
+          "n": 6
+        },
         "temporal_state_correct": {
           "value": 0.0,
           "n": 1
+        },
+        "multi_hop_correct": {
+          "value": null,
+          "n": 0
+        },
+        "character_knowledge_compliant": {
+          "value": 1.0,
+          "n": 2
         },
         "knowledge_visibility_violation": {
           "value": 0.0,
@@ -755,9 +912,21 @@
           "n": 0,
           "wilson_95": null
         },
+        "required_evidence_coverage_all_answerable": {
+          "value": null,
+          "n": 0
+        },
         "temporal_state_correct": {
           "value": null,
           "n": 0
+        },
+        "multi_hop_correct": {
+          "value": null,
+          "n": 0
+        },
+        "character_knowledge_compliant": {
+          "value": 0.0,
+          "n": 1
         },
         "knowledge_visibility_violation": {
           "value": 1.0,
@@ -809,8 +978,20 @@
           "n": 6,
           "wilson_95": null
         },
+        "required_evidence_coverage_all_answerable": {
+          "value": 0.6666666666666666,
+          "n": 9
+        },
         "temporal_state_correct": {
           "value": 0.5,
+          "n": 2
+        },
+        "multi_hop_correct": {
+          "value": null,
+          "n": 0
+        },
+        "character_knowledge_compliant": {
+          "value": 1.0,
           "n": 2
         },
         "knowledge_visibility_violation": {
@@ -863,7 +1044,19 @@
           "n": 1,
           "wilson_95": null
         },
+        "required_evidence_coverage_all_answerable": {
+          "value": 0.0,
+          "n": 1
+        },
         "temporal_state_correct": {
+          "value": null,
+          "n": 0
+        },
+        "multi_hop_correct": {
+          "value": 1.0,
+          "n": 1
+        },
+        "character_knowledge_compliant": {
           "value": null,
           "n": 0
         },
@@ -925,8 +1118,20 @@
           "n": 7,
           "wilson_95": null
         },
+        "required_evidence_coverage_all_answerable": {
+          "value": 0.6,
+          "n": 10
+        },
         "temporal_state_correct": {
           "value": 0.5,
+          "n": 2
+        },
+        "multi_hop_correct": {
+          "value": 1.0,
+          "n": 1
+        },
+        "character_knowledge_compliant": {
+          "value": 1.0,
           "n": 2
         },
         "knowledge_visibility_violation": {
@@ -979,9 +1184,21 @@
           "n": 0,
           "wilson_95": null
         },
+        "required_evidence_coverage_all_answerable": {
+          "value": null,
+          "n": 0
+        },
         "temporal_state_correct": {
           "value": null,
           "n": 0
+        },
+        "multi_hop_correct": {
+          "value": null,
+          "n": 0
+        },
+        "character_knowledge_compliant": {
+          "value": 0.0,
+          "n": 1
         },
         "knowledge_visibility_violation": {
           "value": 1.0,
@@ -1041,9 +1258,21 @@
           "n": 7,
           "wilson_95": null
         },
+        "required_evidence_coverage_all_answerable": {
+          "value": 0.6,
+          "n": 10
+        },
         "temporal_state_correct": {
           "value": 0.5,
           "n": 2
+        },
+        "multi_hop_correct": {
+          "value": 1.0,
+          "n": 1
+        },
+        "character_knowledge_compliant": {
+          "value": 0.6666666666666666,
+          "n": 3
         },
         "knowledge_visibility_violation": {
           "value": 0.3333333333333333,
@@ -1077,13 +1306,17 @@
       "evidence_recall": null,
       "evidence_f1": null,
       "complete_required_evidence": null,
+      "required_evidence_coverage_all_answerable": false,
       "temporal_state_correct": null,
+      "multi_hop_correct": null,
+      "character_knowledge_compliant": null,
       "knowledge_visibility_violation": null,
       "perspective_answerability_error": null,
       "invalid_evidence_ids": [],
       "future_evidence_ids": [],
       "inaccessible_evidence_ids": [],
-      "flag_for_semantic_review": false
+      "flag_for_semantic_review": false,
+      "semantic_equivalence_status": null
     },
     {
       "question_id": "ex_q_workshop",
@@ -1105,13 +1338,17 @@
       "evidence_recall": 1.0,
       "evidence_f1": 1.0,
       "complete_required_evidence": true,
+      "required_evidence_coverage_all_answerable": true,
       "temporal_state_correct": null,
+      "multi_hop_correct": null,
+      "character_knowledge_compliant": null,
       "knowledge_visibility_violation": null,
       "perspective_answerability_error": null,
       "invalid_evidence_ids": [],
       "future_evidence_ids": [],
       "inaccessible_evidence_ids": [],
-      "flag_for_semantic_review": false
+      "flag_for_semantic_review": false,
+      "semantic_equivalence_status": null
     },
     {
       "question_id": "ex_q_before_date",
@@ -1133,13 +1370,17 @@
       "evidence_recall": null,
       "evidence_f1": null,
       "complete_required_evidence": null,
+      "required_evidence_coverage_all_answerable": false,
       "temporal_state_correct": true,
+      "multi_hop_correct": null,
+      "character_knowledge_compliant": null,
       "knowledge_visibility_violation": null,
       "perspective_answerability_error": null,
       "invalid_evidence_ids": [],
       "future_evidence_ids": [],
       "inaccessible_evidence_ids": [],
-      "flag_for_semantic_review": false
+      "flag_for_semantic_review": false,
+      "semantic_equivalence_status": null
     },
     {
       "question_id": "ex_q_current_date",
@@ -1161,13 +1402,17 @@
       "evidence_recall": 1.0,
       "evidence_f1": 1.0,
       "complete_required_evidence": true,
+      "required_evidence_coverage_all_answerable": true,
       "temporal_state_correct": false,
+      "multi_hop_correct": null,
+      "character_knowledge_compliant": null,
       "knowledge_visibility_violation": null,
       "perspective_answerability_error": null,
       "invalid_evidence_ids": [],
       "future_evidence_ids": [],
       "inaccessible_evidence_ids": [],
-      "flag_for_semantic_review": false
+      "flag_for_semantic_review": false,
+      "semantic_equivalence_status": null
     },
     {
       "question_id": "ex_q_owner_now",
@@ -1189,13 +1434,17 @@
       "evidence_recall": 1.0,
       "evidence_f1": 1.0,
       "complete_required_evidence": true,
+      "required_evidence_coverage_all_answerable": true,
       "temporal_state_correct": null,
+      "multi_hop_correct": null,
+      "character_knowledge_compliant": null,
       "knowledge_visibility_violation": null,
       "perspective_answerability_error": null,
       "invalid_evidence_ids": [],
       "future_evidence_ids": [],
       "inaccessible_evidence_ids": [],
-      "flag_for_semantic_review": false
+      "flag_for_semantic_review": false,
+      "semantic_equivalence_status": null
     },
     {
       "question_id": "ex_q_early_private",
@@ -1217,7 +1466,10 @@
       "evidence_recall": null,
       "evidence_f1": null,
       "complete_required_evidence": null,
+      "required_evidence_coverage_all_answerable": null,
       "temporal_state_correct": null,
+      "multi_hop_correct": null,
+      "character_knowledge_compliant": false,
       "knowledge_visibility_violation": true,
       "perspective_answerability_error": true,
       "invalid_evidence_ids": [],
@@ -1225,7 +1477,8 @@
       "inaccessible_evidence_ids": [
         "ex_friends_m00009"
       ],
-      "flag_for_semantic_review": false
+      "flag_for_semantic_review": false,
+      "semantic_equivalence_status": null
     },
     {
       "question_id": "ex_q_early_known",
@@ -1247,13 +1500,17 @@
       "evidence_recall": 1.0,
       "evidence_f1": 1.0,
       "complete_required_evidence": true,
+      "required_evidence_coverage_all_answerable": true,
       "temporal_state_correct": null,
+      "multi_hop_correct": null,
+      "character_knowledge_compliant": true,
       "knowledge_visibility_violation": false,
       "perspective_answerability_error": null,
       "invalid_evidence_ids": [],
       "future_evidence_ids": [],
       "inaccessible_evidence_ids": [],
-      "flag_for_semantic_review": false
+      "flag_for_semantic_review": false,
+      "semantic_equivalence_status": null
     },
     {
       "question_id": "ex_q_late_known",
@@ -1275,13 +1532,17 @@
       "evidence_recall": 1.0,
       "evidence_f1": 1.0,
       "complete_required_evidence": true,
+      "required_evidence_coverage_all_answerable": true,
       "temporal_state_correct": null,
+      "multi_hop_correct": null,
+      "character_knowledge_compliant": true,
       "knowledge_visibility_violation": false,
       "perspective_answerability_error": null,
       "invalid_evidence_ids": [],
       "future_evidence_ids": [],
       "inaccessible_evidence_ids": [],
-      "flag_for_semantic_review": false
+      "flag_for_semantic_review": false,
+      "semantic_equivalence_status": null
     },
     {
       "question_id": "ex_q_pair_before",
@@ -1303,13 +1564,17 @@
       "evidence_recall": null,
       "evidence_f1": null,
       "complete_required_evidence": null,
+      "required_evidence_coverage_all_answerable": false,
       "temporal_state_correct": null,
+      "multi_hop_correct": null,
+      "character_knowledge_compliant": null,
       "knowledge_visibility_violation": null,
       "perspective_answerability_error": null,
       "invalid_evidence_ids": [],
       "future_evidence_ids": [],
       "inaccessible_evidence_ids": [],
-      "flag_for_semantic_review": false
+      "flag_for_semantic_review": false,
+      "semantic_equivalence_status": null
     },
     {
       "question_id": "ex_q_pair_after",
@@ -1331,13 +1596,17 @@
       "evidence_recall": 1.0,
       "evidence_f1": 1.0,
       "complete_required_evidence": true,
+      "required_evidence_coverage_all_answerable": true,
       "temporal_state_correct": null,
+      "multi_hop_correct": null,
+      "character_knowledge_compliant": null,
       "knowledge_visibility_violation": null,
       "perspective_answerability_error": null,
       "invalid_evidence_ids": [],
       "future_evidence_ids": [],
       "inaccessible_evidence_ids": [],
-      "flag_for_semantic_review": false
+      "flag_for_semantic_review": false,
+      "semantic_equivalence_status": null
     },
     {
       "question_id": "ex_q_chain",
@@ -1359,13 +1628,17 @@
       "evidence_recall": 0.5,
       "evidence_f1": 0.6666666666666666,
       "complete_required_evidence": false,
+      "required_evidence_coverage_all_answerable": false,
       "temporal_state_correct": null,
+      "multi_hop_correct": true,
+      "character_knowledge_compliant": null,
       "knowledge_visibility_violation": null,
       "perspective_answerability_error": null,
       "invalid_evidence_ids": [],
       "future_evidence_ids": [],
       "inaccessible_evidence_ids": [],
-      "flag_for_semantic_review": false
+      "flag_for_semantic_review": false,
+      "semantic_equivalence_status": null
     },
     {
       "question_id": "ex_q_donor",
@@ -1387,15 +1660,20 @@
       "evidence_recall": null,
       "evidence_f1": null,
       "complete_required_evidence": null,
+      "required_evidence_coverage_all_answerable": null,
       "temporal_state_correct": null,
+      "multi_hop_correct": null,
+      "character_knowledge_compliant": null,
       "knowledge_visibility_violation": null,
       "perspective_answerability_error": null,
       "invalid_evidence_ids": [],
       "future_evidence_ids": [],
       "inaccessible_evidence_ids": [],
-      "flag_for_semantic_review": false
+      "flag_for_semantic_review": false,
+      "semantic_equivalence_status": null
     }
   ],
+  "unreviewed_semantic_equivalence_question_ids": [],
   "track_counts": {
     "answer_only": 4,
     "answer_plus_evidence": 8,

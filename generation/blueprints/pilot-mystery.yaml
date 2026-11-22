@@ -85,7 +85,7 @@ scenes:
         evidence_terms: [찾았]
       - id: rad_ev_place
         kind: introduce
-        summary: 태림이 발견 장소 이름을 다시 알려준다.
+        summary: 태림이 어디서 찾았는지 묻는 말에 장소 이름을 알려준다.
         actor: rad_taerim
         audience: [rad_nari, rad_taerim, rad_gangsu]
         depends_on: [rad_ev_found]
@@ -122,9 +122,9 @@ scenes:
         replaces: rad_owner_old
         writes: {id: rad_owner_new, subject: rad_recorder, predicate: owner, value: rad_nari, entity_ref: true, known_by: [rad_nari, rad_taerim, rad_gangsu]}
 questions:
-  - {id: rad_q_tag_hidden, scene_id: rad_missing, text: "강수가 그날까지 들은 이야기로 케이블 리본의 색을 답할 수 있다면 답하라.", perspective: rad_gangsu, category: character_knowledge, difficulty: hard, answer_type: text, facts: [rad_tag]}
+  - {id: rad_q_tag_hidden, scene_id: rad_missing, text: "수색 전날까지 강수가 들은 바로는 녹음기 케이블에 달린 리본이 무슨 색인가?", perspective: rad_gangsu, category: character_knowledge, difficulty: hard, answer_type: text, facts: [rad_tag]}
   - {id: rad_q_tag_later, scene_id: rad_search, text: "수색 때 나리에게 들은 케이블 표식은 무슨 색인가?", perspective: rad_gangsu, category: evidence_attribution, difficulty: medium, answer_type: text, facts: [rad_tag], evidence_events: [rad_ev_tagshare], variants: [노랑, 노란 색]}
   - {id: rad_q_place, scene_id: rad_final, text: "기기를 회수한 곳의 셔터는 무슨 색이었나?", category: multi_hop, difficulty: hard, answer_type: text, operation: follow, facts: [rad_place, rad_shutter], evidence_events: [rad_ev_depot, rad_ev_place], variants: [파랑, 파란 색]}
-  - {id: rad_q_owner, scene_id: rad_final, text: "강수가 돌려주지 않아도 된다고 한 물건은 최종적으로 누구 것인가?", category: subject_object_omission, difficulty: medium, answer_type: entity, facts: [rad_owner_new], evidence_events: [rad_ev_transfer]}
+  - {id: rad_q_owner, scene_id: rad_final, text: "마지막에 팀이 헤어질 때 녹음기는 누구 것인가?", category: subject_object_omission, difficulty: medium, answer_type: entity, facts: [rad_owner_new], evidence_events: [rad_ev_transfer]}
   - {id: rad_q_status, scene_id: rad_missing, text: "빈 케이스가 남았을 때 팀이 파악한 장비 상태는 무엇이었나?", category: temporal_state, difficulty: easy, answer_type: text, facts: [rad_status_missing], evidence_events: [rad_ev_missing], variants: [분실 상태, 없어졌다]}
   - {id: rad_q_time, scene_id: rad_final, text: "녹음기가 창고에 놓인 정확한 시각은 언제인가?", category: unknown, difficulty: medium, answer_type: text, facts: [rad_unknown_time]}

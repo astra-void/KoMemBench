@@ -1,3 +1,3 @@
 # Generation prompts
 
-The versioned Korean [scene template](../../src/komembench/generation/templates/scene-v1.txt) is packaged with the CLI. The generator records a digest of the system template and structured response schema with each private request.
+The CLI uses the versioned Korean scene template and records its digest with the structured response schema for each private request. Previous templates remain available for provenance. [Current template](../../src/komembench/generation/templates/scene-v2.txt)

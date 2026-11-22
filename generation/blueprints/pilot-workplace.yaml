@@ -117,7 +117,7 @@ scenes:
 questions:
   - {id: gal_q_initial, scene_id: gal_meeting, text: "첫 회의에서 안내판을 어디에 달기로 했나?", category: temporal_state, difficulty: easy, answer_type: entity, facts: [gal_location_early], evidence_events: [gal_ev_location]}
   - {id: gal_q_width_hidden, scene_id: gal_walkthrough, text: "재민이 알 수 있는 정보로 보면 동쪽 통로의 쓸 수 있는 폭은 몇 센티미터인가?", perspective: gal_jaemin, category: character_knowledge, difficulty: hard, answer_type: integer, facts: [gal_width]}
-  - {id: gal_q_width_later, scene_id: gal_message, text: "포장에 잘못 적힌 곳의 통로 폭을 해온은 몇 센티미터라고 알려줬나?", perspective: gal_jaemin, category: character_knowledge, difficulty: medium, answer_type: integer, facts: [gal_width], evidence_events: [gal_ev_width_share]}
+  - {id: gal_q_width_later, scene_id: gal_message, text: "설치 장소를 바꿀 때 해온이 알려 준 동쪽 통로의 유효 폭은 몇 센티미터였나?", perspective: gal_jaemin, category: character_knowledge, difficulty: medium, answer_type: integer, facts: [gal_width], evidence_events: [gal_ev_width_share]}
   - {id: gal_q_wall, scene_id: gal_opening, text: "최종 설치 장소 안에서 안내판에 쓸 수 있었던 벽은 어디 쪽이었나?", category: multi_hop, difficulty: hard, answer_type: text, operation: follow, facts: [gal_location_final, gal_wall], evidence_events: [gal_ev_lobby, gal_ev_location_change], variants: [천창 밑 벽]}
   - {id: gal_q_alias, scene_id: gal_opening, text: "포장 뜯던 날 보라가 재민에게 붙인 별명은 무엇인가?", category: alias_honorific, difficulty: medium, answer_type: text, facts: [gal_alias], evidence_events: [gal_ev_alias]}
   - {id: gal_q_author, scene_id: gal_opening, text: "촉각 안내판의 첫 설계자는 누구였나?", category: unknown, difficulty: medium, answer_type: entity, facts: [gal_unknown_author]}

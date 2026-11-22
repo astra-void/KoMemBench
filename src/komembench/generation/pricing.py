@@ -10,6 +10,7 @@ from komembench.io import canonical
 from komembench.models import Record
 
 ABSOLUTE_CAP = Decimal("30.00")
+DEFAULT_PILOT_CAP = Decimal("2.00")
 MILLION = Decimal(1_000_000)
 MARGIN = Decimal("1.25")
 ZERO = Decimal(0)

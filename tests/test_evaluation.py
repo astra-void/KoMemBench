@@ -55,16 +55,49 @@ def test_normalized_korean_answers_and_separate_scores():
     assert date["complete_required_evidence"]
     assert date["evidence_f1"] == 1
     assert rows["ex_q_chain"]["answer_exact"]
+    assert rows["ex_q_chain"]["multi_hop_correct"]
     assert not rows["ex_q_chain"]["complete_required_evidence"]
     assert rows["ex_q_chain"]["evidence_recall"] == 0.5
     assert rows["ex_q_early_private"]["knowledge_visibility_violation"]
     assert rows["ex_q_early_private"]["perspective_answerability_error"]
+    assert rows["ex_q_early_private"]["character_knowledge_compliant"] is False
     assert rows["ex_q_donor"]["answer_exact"]
     assert rows["ex_q_donor"]["evidence_f1"] is None
     assert rows["ex_q_owner_before"]["evidence_recall"] is None
+    assert rows["ex_q_owner_before"]["required_evidence_coverage_all_answerable"] is False
     assert report["aggregate"]["answer_exact"]["value"] == 10 / 12
     assert report["aggregate"]["answer_exact"]["wilson_95"] is not None
     assert "# KoMemBench evaluation" in render(report)
+
+
+def test_lexical_candidate_remains_unreviewed():
+    report = evaluate(
+        load_dataset(EXAMPLE),
+        [Submission(question_id="ex_q_owner_before", answer="아마 미라일걸")],
+        track="long-term-memory",
+    )
+    assert report["evaluation_track"] == "long-term-memory"
+    assert report["unreviewed_semantic_equivalence_question_ids"] == ["ex_q_owner_before"]
+    assert report["aggregate"]["answer_exact"]["value"] == 0
+
+
+def test_neutral_view_keeps_ingestion_and_question_inputs_separate(monkeypatch, capsys):
+    from komembench.cli import main
+
+    args = ["komembench", "view", "--dataset", str(EXAMPLE), "--question-id", "ex_q_early_private"]
+    monkeypatch.setattr("sys.argv", [*args, "--phase", "ingestion"])
+    assert main() == 0
+    ingestion = json.loads(capsys.readouterr().out)
+    assert "question" not in ingestion
+    assert all("ex_jun" in m["audience"] and m["turn"] <= 20 for m in ingestion["messages"])
+    monkeypatch.setattr("sys.argv", [*args, "--phase", "question"])
+    assert main() == 0
+    assert json.loads(capsys.readouterr().out)["messages"] == []
+    monkeypatch.setattr("sys.argv", [*args, "--phase", "question", "--recent-context", "2"])
+    assert main() == 0
+    packet = json.loads(capsys.readouterr().out)
+    assert packet["question"]["evaluation_turn"] == 20
+    assert packet["messages"] == ingestion["messages"][-2:]
 
 
 def test_wrong_future_and_missing_citations_have_distinct_states():

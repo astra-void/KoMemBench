@@ -17,6 +17,7 @@ def render(report: dict[str, Any]) -> str:
     lines = [
         "# KoMemBench evaluation",
         "",
+        f"Evaluation condition is {report.get('evaluation_track') or 'unspecified'}.",
         f"{aggregate['predictions']} of {aggregate['questions']} questions have a prediction.",
         f"{aggregate['evidence_submissions']} predictions supplied evidence.",
         f"{aggregate['lexical_review_candidates']} answers are flagged for semantic review.",
@@ -44,5 +45,10 @@ def render(report: dict[str, Any]) -> str:
                 f"| {label} | {row['questions']} | {cell(row['answer_exact'])} | "
                 f"{cell(row['token_f1'])} | {cell(row['evidence_f1'])} |"
             )
+    pending = report.get("unreviewed_semantic_equivalence_question_ids", [])
+    if pending:
+        lines.extend(
+            ["", "## Unreviewed semantic equivalence", "", *[f"- `{qid}`" for qid in pending]]
+        )
     lines.extend(["", "Brackets show a 95% question-level Wilson interval when n ≥ 10.", ""])
     return "\n".join(lines)

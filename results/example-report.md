@@ -1,5 +1,6 @@
 # KoMemBench evaluation
 
+Evaluation condition is unspecified.
 12 of 12 questions have a prediction.
 8 predictions supplied evidence.
 0 answers are flagged for semantic review.
@@ -16,7 +17,10 @@
 | evidence recall | 92.9% (n=7) |
 | evidence f1 | 95.2% (n=7) |
 | complete required evidence | 85.7% (n=7) |
+| required evidence coverage all answerable | 60.0% (n=10) |
 | temporal state correct | 50.0% (n=2) |
+| multi hop correct | 100.0% (n=1) |
+| character knowledge compliant | 66.7% (n=3) |
 | knowledge visibility violation | 33.3% (n=3) |
 | perspective answerability error | 100.0% (n=1) |
 

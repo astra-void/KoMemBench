@@ -24,6 +24,10 @@ class Transport(Protocol):
     def results(self, batch_id: str) -> Iterable[dict[str, Any]]: ...
 
 
+class SubmissionRejected(ValueError):
+    """The provider explicitly rejected the POST before creating a batch."""
+
+
 class AnthropicTransport:
     def __init__(self, api_key: str) -> None:
         from anthropic import Anthropic
@@ -32,10 +36,45 @@ class AnthropicTransport:
             api_key=api_key, base_url="https://api.anthropic.com", max_retries=0, timeout=60
         )
 
+    def check_model(
+        self, model: str, output_cap: int, thinking: str | None = None
+    ) -> dict[str, Any]:
+        info = self.client.models.retrieve(model)
+        capabilities = getattr(info, "capabilities", None)
+        max_tokens = getattr(info, "max_tokens", None)
+        if info.id != model or getattr(info, "lifecycle", None) == "retired":
+            raise ValueError(
+                f"{model}: requested model is unavailable or resolves to a different ID"
+            )
+        if max_tokens is not None and output_cap > max_tokens:
+            raise ValueError(f"{model}: request exceeds the account model output limit")
+        if capabilities is not None:
+            mode = getattr(capabilities.thinking.types, thinking, None) if thinking else None
+            if (
+                not capabilities.batch.supported
+                or not capabilities.structured_outputs.supported
+                or (mode is not None and not mode.supported)
+            ):
+                raise ValueError(f"{model}: account model capability does not support this request")
+        return {
+            "model": info.id,
+            "max_input_tokens": getattr(info, "max_input_tokens", None),
+            "max_output_tokens": max_tokens,
+            "capabilities_returned": capabilities is not None,
+        }
+
     def create(self, requests: list[dict[str, Any]]) -> RemoteBatch:
+        from anthropic import APIStatusError
         from anthropic.types.messages.batch_create_params import Request
 
-        batch = self.client.messages.batches.create(requests=cast(list[Request], requests))
+        try:
+            batch = self.client.messages.batches.create(requests=cast(list[Request], requests))
+        except APIStatusError as exc:
+            if exc.status_code in {400, 401, 403, 404, 413, 422, 429}:
+                raise SubmissionRejected(
+                    f"Anthropic rejected the batch (HTTP {exc.status_code})"
+                ) from exc
+            raise
         return RemoteBatch(batch.id, batch.processing_status)
 
     def retrieve(self, batch_id: str) -> RemoteBatch:
@@ -60,12 +99,13 @@ class Result(Record):
     raw_usage: dict[str, Any] | None = None
     draft: Draft | None = None
     issue: str | None = None
+    raw_response: dict[str, Any] | None = None
 
 
 def decode(row: dict[str, Any]) -> Result:
     raw = row["result"]
     status = raw["type"]
-    result = Result(custom_id=row["custom_id"], provider_status=status)
+    result = Result(custom_id=row["custom_id"], provider_status=status, raw_response=row)
     if status in {"errored", "expired", "canceled"}:
         details = raw.get("error")
         if isinstance(details, dict):
