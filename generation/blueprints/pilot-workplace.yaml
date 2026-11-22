@@ -1,0 +1,123 @@
+scenario_id: pilot_gallery
+world_id: world_tactile_exhibit
+split: dev
+genre: workplace
+specification_version: "1.0"
+premise: 작은 전시 설치팀이 촉각 안내판을 준비한다. 현장 동선이 바뀌고 서로 다른 정보를 가진 직원들이 새 설치 위치를 합의한다.
+ambience: [공용 가위가 보이지 않는다, 자판기에 동전이 끼었다, 로비 매트가 말려 있다]
+entities:
+  - {id: gal_haeon, kind: person, name: 해온, profile: 현장 담당 선임. 보라에게는 편한 반말도 쓰지만 재민에게는 존댓말을 유지한다.}
+  - {id: gal_bora, kind: person, name: 보라, profile: 설치 보조. 해온을 처음에는 선배님이라고 부르고 바빠지면 짧게 답한다.}
+  - {id: gal_jaemin, kind: person, name: 재민, profile: 다른 업체의 제작자. 사소한 말장난을 던진 뒤 필요한 숫자를 꼭 확인한다.}
+  - {id: gal_panel, kind: object, name: 촉각 안내판, profile: 돌출 글자와 손잡이가 있는 작업물.}
+  - {id: gal_east, kind: location, name: 동쪽 복도, profile: 원래 설치를 검토한 좁은 통로.}
+  - {id: gal_lobby, kind: location, name: 작은 로비, profile: 천창 아래 벽면에 임시 전시를 걸 수 있다.}
+  - {id: gal_team, kind: group, name: 설치팀, profile: 전시 준비 기간에 모인 현장팀.}
+initial_facts:
+  - {id: gal_unknown_author, subject: gal_panel, predicate: initial_designer, value: null}
+scenes:
+  - id: gal_meeting
+    timestamp: "2026-09-01T09:05:00+09:00"
+    participants: [gal_haeon, gal_bora, gal_jaemin]
+    target_messages: 30
+    complexity: ordinary
+    directions: 오전 점검을 서서 짧게 한다. 가벼운 출근 이야기를 섞고 돌아오는 길에 보라가 동선을 재 보기로 한다.
+    events:
+      - id: gal_ev_location
+        kind: introduce
+        summary: 해온이 안내판을 동쪽 복도에 달기로 정했다고 말한다.
+        actor: gal_haeon
+        audience: [gal_haeon, gal_bora, gal_jaemin]
+        writes: {id: gal_location_early, subject: gal_panel, predicate: install_location, value: gal_east, entity_ref: true, known_by: [gal_haeon, gal_bora, gal_jaemin]}
+        evidence_terms: [동쪽 복도]
+      - id: gal_ev_check
+        kind: promise
+        summary: 보라가 점심 전에 통로 폭을 확인하겠다고 약속한다.
+        actor: gal_bora
+        audience: [gal_haeon, gal_bora, gal_jaemin]
+        writes: {id: gal_check, subject: gal_bora, predicate: obligation, value: 점심 전 통로 폭 확인, known_by: [gal_haeon, gal_bora, gal_jaemin]}
+        evidence_terms: [점심, 폭]
+  - id: gal_walkthrough
+    timestamp: "2026-09-01T11:20:00+09:00"
+    participants: [gal_haeon, gal_bora, gal_jaemin]
+    target_messages: 30
+    complexity: complex
+    directions: 시설 담당자와 통화한 보라가 해온에게만 별도로 통로 제한을 귀띔한다. 재민과 세 사람이 같이 하는 대화에서는 제작 마감과 포장 얘기를 한다.
+    events:
+      - id: gal_ev_width
+        kind: discover
+        summary: 보라는 동쪽 통로 유효 폭이 82센티미터임을 알아내고 해온에게만 말한다.
+        actor: gal_bora
+        audience: [gal_haeon, gal_bora]
+        depends_on: [gal_ev_check]
+        writes: {id: gal_width, subject: gal_east, predicate: usable_width_cm, value: 82, known_by: [gal_haeon, gal_bora]}
+        evidence_terms: ["82"]
+      - id: gal_ev_lobby
+        kind: introduce
+        summary: 해온이 천창 아래에 남아 있는 작은 로비 벽면도 쓸 수 있다고 설명한다.
+        actor: gal_haeon
+        audience: [gal_haeon, gal_bora, gal_jaemin]
+        writes: {id: gal_wall, subject: gal_lobby, predicate: available_wall, value: 천창 아래 벽면, known_by: [gal_haeon, gal_bora, gal_jaemin]}
+        evidence_terms: [천창]
+  - id: gal_message
+    timestamp: "2026-09-02T16:35:00+09:00"
+    participants: [gal_haeon, gal_bora, gal_jaemin]
+    target_messages: 30
+    complexity: complex
+    directions: 종이 포장에 적힌 옛 설치 위치 때문에 어제의 공지가 아직 돌아다니는 상황이다. 해온이 제한을 공유하고 설치 장소를 고친다.
+    events:
+      - id: gal_ev_width_share
+        kind: disclosure
+        summary: 해온이 재민 앞에서 동쪽 통로 유효 폭을 말한다.
+        actor: gal_haeon
+        audience: [gal_haeon, gal_bora, gal_jaemin]
+        depends_on: [gal_ev_width]
+        shares: gal_width
+        evidence_terms: ["82"]
+      - id: gal_ev_location_change
+        kind: correction
+        summary: 해온이 설치 장소를 동쪽 복도에서 작은 로비로 정정한다.
+        actor: gal_haeon
+        audience: [gal_haeon, gal_bora, gal_jaemin]
+        depends_on: [gal_ev_location, gal_ev_lobby, gal_ev_width_share]
+        requires_current: [gal_location_early, gal_width]
+        replaces: gal_location_early
+        writes: {id: gal_location_final, subject: gal_panel, predicate: install_location, value: gal_lobby, entity_ref: true, known_by: [gal_haeon, gal_bora, gal_jaemin]}
+        evidence_terms: [작은 로비]
+  - id: gal_trial
+    timestamp: "2026-09-03T14:10:00+09:00"
+    participants: [gal_haeon, gal_bora, gal_jaemin]
+    target_messages: 30
+    complexity: ordinary
+    directions: 포장지를 뜯고 벽에 종이 모형을 대 본다. 재민의 별명이 실수로 생기고 세 명이 웃으면서도 자기 몫을 다시 점검한다.
+    events:
+      - id: gal_ev_alias
+        kind: alias
+        summary: 보라가 포장 테이프를 능숙하게 다루는 재민에게 테이프 장인이라는 별명을 붙인다.
+        actor: gal_bora
+        audience: [gal_haeon, gal_bora, gal_jaemin]
+        writes: {id: gal_alias, subject: gal_jaemin, predicate: nickname, value: 테이프 장인, known_by: [gal_haeon, gal_bora, gal_jaemin]}
+        evidence_terms: [테이프 장인]
+  - id: gal_opening
+    timestamp: "2026-09-05T18:20:00+09:00"
+    participants: [gal_haeon, gal_bora, gal_jaemin]
+    target_messages: 30
+    complexity: complex
+    directions: 개관 직전에 안내판이 아직 안 달렸다는 오해를 풀고, 벽면 변경 후 설치가 끝났다는 상태를 분명히 한다. 손님이 들어오는 소리와 저녁 약속 이야기를 섞는다.
+    events:
+      - id: gal_ev_finish
+        kind: reconciliation
+        summary: 해온이 로비 벽 설치가 끝났다고 확인해 재민의 오해를 푼다.
+        actor: gal_haeon
+        audience: [gal_haeon, gal_bora, gal_jaemin]
+        depends_on: [gal_ev_location_change]
+        requires_current: [gal_location_final]
+        writes: {id: gal_install, subject: gal_panel, predicate: installation_status, value: 설치 완료, known_by: [gal_haeon, gal_bora, gal_jaemin]}
+        evidence_terms: [설치]
+questions:
+  - {id: gal_q_initial, scene_id: gal_meeting, text: "첫 회의에서 안내판을 어디에 달기로 했나?", category: temporal_state, difficulty: easy, answer_type: entity, facts: [gal_location_early], evidence_events: [gal_ev_location]}
+  - {id: gal_q_width_hidden, scene_id: gal_walkthrough, text: "재민이 알 수 있는 정보로 보면 동쪽 통로의 쓸 수 있는 폭은 몇 센티미터인가?", perspective: gal_jaemin, category: character_knowledge, difficulty: hard, answer_type: integer, facts: [gal_width]}
+  - {id: gal_q_width_later, scene_id: gal_message, text: "포장에 잘못 적힌 곳의 통로 폭을 해온은 몇 센티미터라고 알려줬나?", perspective: gal_jaemin, category: character_knowledge, difficulty: medium, answer_type: integer, facts: [gal_width], evidence_events: [gal_ev_width_share]}
+  - {id: gal_q_wall, scene_id: gal_opening, text: "최종 설치 장소 안에서 안내판에 쓸 수 있었던 벽은 어디 쪽이었나?", category: multi_hop, difficulty: hard, answer_type: text, operation: follow, facts: [gal_location_final, gal_wall], evidence_events: [gal_ev_lobby, gal_ev_location_change], variants: [천창 밑 벽]}
+  - {id: gal_q_alias, scene_id: gal_opening, text: "포장 뜯던 날 보라가 재민에게 붙인 별명은 무엇인가?", category: alias_honorific, difficulty: medium, answer_type: text, facts: [gal_alias], evidence_events: [gal_ev_alias]}
+  - {id: gal_q_author, scene_id: gal_opening, text: "촉각 안내판의 첫 설계자는 누구였나?", category: unknown, difficulty: medium, answer_type: entity, facts: [gal_unknown_author]}

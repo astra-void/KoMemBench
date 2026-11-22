@@ -1,0 +1,163 @@
+{
+  "$defs": {
+    "AnswerType": {
+      "enum": [
+        "text",
+        "entity",
+        "integer",
+        "date",
+        "set"
+      ],
+      "title": "AnswerType",
+      "type": "string"
+    },
+    "Category": {
+      "enum": [
+        "factual_recall",
+        "temporal_state",
+        "relationship_evolution",
+        "multi_hop",
+        "subject_object_omission",
+        "reference_resolution",
+        "alias_honorific",
+        "character_knowledge",
+        "correction_contradiction",
+        "unknown",
+        "distractor_resistance",
+        "evidence_attribution"
+      ],
+      "title": "Category",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "0.1",
+      "default": "0.1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "question_id": {
+      "pattern": "^[a-z][a-z0-9_-]{0,79}$",
+      "title": "Question Id",
+      "type": "string"
+    },
+    "answer_type": {
+      "$ref": "#/$defs/AnswerType"
+    },
+    "canonical_answer": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "integer"
+        },
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Canonical Answer"
+    },
+    "variants": {
+      "items": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        ]
+      },
+      "title": "Variants",
+      "type": "array"
+    },
+    "category": {
+      "$ref": "#/$defs/Category"
+    },
+    "difficulty": {
+      "enum": [
+        "easy",
+        "medium",
+        "hard"
+      ],
+      "title": "Difficulty",
+      "type": "string"
+    },
+    "reasoning_depth": {
+      "minimum": 0,
+      "title": "Reasoning Depth",
+      "type": "integer"
+    },
+    "answerable": {
+      "title": "Answerable",
+      "type": "boolean"
+    },
+    "required_evidence_ids": {
+      "items": {
+        "pattern": "^[a-z][a-z0-9_-]{0,79}$",
+        "type": "string"
+      },
+      "title": "Required Evidence Ids",
+      "type": "array"
+    },
+    "accessible_fact_ids": {
+      "items": {
+        "pattern": "^[a-z][a-z0-9_-]{0,79}$",
+        "type": "string"
+      },
+      "title": "Accessible Fact Ids",
+      "type": "array"
+    },
+    "supporting_fact_ids": {
+      "items": {
+        "pattern": "^[a-z][a-z0-9_-]{0,79}$",
+        "type": "string"
+      },
+      "title": "Supporting Fact Ids",
+      "type": "array"
+    },
+    "evidence_sufficiency": {
+      "enum": [
+        "verified",
+        "not_applicable"
+      ],
+      "title": "Evidence Sufficiency",
+      "type": "string"
+    },
+    "review_status": {
+      "const": "approved",
+      "title": "Review Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "question_id",
+    "answer_type",
+    "canonical_answer",
+    "category",
+    "difficulty",
+    "reasoning_depth",
+    "answerable",
+    "evidence_sufficiency",
+    "review_status"
+  ],
+  "title": "Gold",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://komembench.invalid/schema/0.1/gold.schema.json"
+}

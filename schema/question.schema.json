@@ -1,0 +1,55 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "0.1",
+      "default": "0.1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "question_id": {
+      "pattern": "^[a-z][a-z0-9_-]{0,79}$",
+      "title": "Question Id",
+      "type": "string"
+    },
+    "scenario_id": {
+      "pattern": "^[a-z][a-z0-9_-]{0,79}$",
+      "title": "Scenario Id",
+      "type": "string"
+    },
+    "question": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Question",
+      "type": "string"
+    },
+    "evaluation_turn": {
+      "minimum": 1,
+      "title": "Evaluation Turn",
+      "type": "integer"
+    },
+    "perspective": {
+      "anyOf": [
+        {
+          "pattern": "^[a-z][a-z0-9_-]{0,79}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Perspective"
+    }
+  },
+  "required": [
+    "question_id",
+    "scenario_id",
+    "question",
+    "evaluation_turn"
+  ],
+  "title": "Question",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://komembench.invalid/schema/0.1/question.schema.json"
+}

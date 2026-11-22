@@ -1,0 +1,170 @@
+{
+  "scenarios": 2,
+  "scenes": 10,
+  "messages": 300,
+  "messages_by_model": {
+    "claude-haiku-5-5": 180,
+    "claude-sonnet-5-5": 120
+  },
+  "estimated_usd": "0.07482355",
+  "reserved_usd": "0.19111260",
+  "waves": [
+    {
+      "wave": 1,
+      "payload": "wave-01.json",
+      "scenes": 2
+    },
+    {
+      "wave": 2,
+      "payload": "wave-02.json",
+      "scenes": 2
+    },
+    {
+      "wave": 3,
+      "payload": "wave-03.json",
+      "scenes": 2
+    },
+    {
+      "wave": 4,
+      "payload": "wave-04.json",
+      "scenes": 2
+    },
+    {
+      "wave": 5,
+      "payload": "wave-05.json",
+      "scenes": 2
+    }
+  ],
+  "requests": [
+    {
+      "scenario_id": "pilot_radio",
+      "scene_id": "rad_rehearsal",
+      "model": "claude-haiku-5-5",
+      "forecast": {
+        "estimated_input_tokens": 2762,
+        "estimated_output_tokens": 2378,
+        "reserved_input_tokens": 9077,
+        "max_output_tokens": 5012,
+        "estimated_usd": "0.0007326",
+        "reserved_usd": "0.00170685"
+      }
+    },
+    {
+      "scenario_id": "pilot_radio",
+      "scene_id": "rad_missing",
+      "model": "claude-sonnet-5-5",
+      "forecast": {
+        "estimated_input_tokens": 5537,
+        "estimated_output_tokens": 2378,
+        "reserved_input_tokens": 19483,
+        "max_output_tokens": 5012,
+        "estimated_usd": "0.017427",
+        "reserved_usd": "0.044543"
+      }
+    },
+    {
+      "scenario_id": "pilot_radio",
+      "scene_id": "rad_search",
+      "model": "claude-haiku-5-5",
+      "forecast": {
+        "estimated_input_tokens": 5974,
+        "estimated_output_tokens": 2378,
+        "reserved_input_tokens": 21122,
+        "max_output_tokens": 5012,
+        "estimated_usd": "0.0008932",
+        "reserved_usd": "0.0023091"
+      }
+    },
+    {
+      "scenario_id": "pilot_radio",
+      "scene_id": "rad_winddown",
+      "model": "claude-sonnet-5-5",
+      "forecast": {
+        "estimated_input_tokens": 5144,
+        "estimated_output_tokens": 2378,
+        "reserved_input_tokens": 18010,
+        "max_output_tokens": 5012,
+        "estimated_usd": "0.017034",
+        "reserved_usd": "0.04307"
+      }
+    },
+    {
+      "scenario_id": "pilot_radio",
+      "scene_id": "rad_final",
+      "model": "claude-sonnet-5-5",
+      "forecast": {
+        "estimated_input_tokens": 5782,
+        "estimated_output_tokens": 2378,
+        "reserved_input_tokens": 20400,
+        "max_output_tokens": 5012,
+        "estimated_usd": "0.017672",
+        "reserved_usd": "0.04546"
+      }
+    },
+    {
+      "scenario_id": "pilot_gallery",
+      "scene_id": "gal_meeting",
+      "model": "claude-haiku-5-5",
+      "forecast": {
+        "estimated_input_tokens": 2751,
+        "estimated_output_tokens": 2378,
+        "reserved_input_tokens": 9035,
+        "max_output_tokens": 5012,
+        "estimated_usd": "0.00073205",
+        "reserved_usd": "0.00170475"
+      }
+    },
+    {
+      "scenario_id": "pilot_gallery",
+      "scene_id": "gal_walkthrough",
+      "model": "claude-haiku-5-5",
+      "forecast": {
+        "estimated_input_tokens": 5532,
+        "estimated_output_tokens": 2378,
+        "reserved_input_tokens": 19463,
+        "max_output_tokens": 5012,
+        "estimated_usd": "0.0008711",
+        "reserved_usd": "0.00222615"
+      }
+    },
+    {
+      "scenario_id": "pilot_gallery",
+      "scene_id": "gal_message",
+      "model": "claude-sonnet-5-5",
+      "forecast": {
+        "estimated_input_tokens": 5836,
+        "estimated_output_tokens": 2378,
+        "reserved_input_tokens": 20605,
+        "max_output_tokens": 5012,
+        "estimated_usd": "0.017726",
+        "reserved_usd": "0.045665"
+      }
+    },
+    {
+      "scenario_id": "pilot_gallery",
+      "scene_id": "gal_trial",
+      "model": "claude-haiku-5-5",
+      "forecast": {
+        "estimated_input_tokens": 5230,
+        "estimated_output_tokens": 2378,
+        "reserved_input_tokens": 18333,
+        "max_output_tokens": 5012,
+        "estimated_usd": "0.000856",
+        "reserved_usd": "0.00216965"
+      }
+    },
+    {
+      "scenario_id": "pilot_gallery",
+      "scene_id": "gal_opening",
+      "model": "claude-haiku-5-5",
+      "forecast": {
+        "estimated_input_tokens": 5702,
+        "estimated_output_tokens": 2378,
+        "reserved_input_tokens": 20102,
+        "max_output_tokens": 5012,
+        "estimated_usd": "0.0008796",
+        "reserved_usd": "0.0022581"
+      }
+    }
+  ]
+}

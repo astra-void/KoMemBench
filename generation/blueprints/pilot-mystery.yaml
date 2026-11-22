@@ -1,0 +1,130 @@
+scenario_id: pilot_radio
+world_id: world_harbor_recording
+split: dev
+genre: mystery
+specification_version: "1.0"
+premise: 항구 마을의 자원봉사 라디오팀이 행사 녹음기를 찾는다. 서로 들은 단서와 소유 관계가 달라 옛 소문으로 엉뚱한 곳을 뒤진다.
+ambience: [포구에서 바람이 들어온다, 보리차가 식었다, 스피커에서 잡음이 난다]
+entities:
+  - {id: rad_nari, kind: person, name: 나리, profile: 대학생 자원봉사자. 강수 씨에게 해요체를 쓰고 친구 태림에게는 가벼운 반말을 쓴다.}
+  - {id: rad_taerim, kind: person, name: 태림, profile: 동갑 친구. 짧게 끊어 말하고 고민할 때는 주변 물건 이야기를 꺼낸다.}
+  - {id: rad_gangsu, kind: person, name: 강수, profile: 오래 일한 라디오 진행자. 서로 친해져도 처음에는 부탁을 완곡하게 한다.}
+  - {id: rad_recorder, kind: object, name: 녹음기, profile: 소형 현장 녹음기. 함께 쓰지만 법적 소유자는 개인이다.}
+  - {id: rad_depot, kind: location, name: 나룻터 창고, profile: 파란 셔터가 있는 비품 창고.}
+  - {id: rad_club, kind: group, name: 항구 라디오팀, profile: 가을 행사 준비를 돕는 소규모 팀.}
+initial_facts:
+  - {id: rad_unknown_time, subject: rad_recorder, predicate: forgotten_time, value: null}
+scenes:
+  - id: rad_rehearsal
+    timestamp: "2026-10-12T17:15:00+09:00"
+    participants: [rad_nari, rad_taerim, rad_gangsu]
+    target_messages: 30
+    complexity: ordinary
+    directions: 행사 예행연습을 하면서 사소한 잡음과 우산 얘기를 한다. 나리가 장비의 출처를 묻는다.
+    events:
+      - id: rad_ev_owner
+        kind: introduce
+        summary: 강수가 이 녹음기는 방송국 비품이 아니라 개인 소유라고 밝힌다.
+        actor: rad_gangsu
+        audience: [rad_nari, rad_taerim, rad_gangsu]
+        writes: {id: rad_owner_old, subject: rad_recorder, predicate: owner, value: rad_gangsu, entity_ref: true, known_by: [rad_nari, rad_taerim, rad_gangsu]}
+        evidence_terms: [녹음기]
+      - id: rad_ev_depot
+        kind: introduce
+        summary: 태림이 파란 셔터 달린 곳의 이름이 나룻터 창고라고 알려준다.
+        actor: rad_taerim
+        audience: [rad_nari, rad_taerim, rad_gangsu]
+        writes: {id: rad_shutter, subject: rad_depot, predicate: shutter_color, value: 파란색, known_by: [rad_nari, rad_taerim, rad_gangsu]}
+        evidence_terms: [나룻터 창고, 파란]
+  - id: rad_missing
+    timestamp: "2026-10-13T19:30:00+09:00"
+    participants: [rad_nari, rad_taerim, rad_gangsu]
+    target_messages: 30
+    complexity: complex
+    directions: 장비가 비어 있는 케이스만 남았다. 태림은 강수가 잠깐 나간 동안 나리에게 어제 창고 쪽 케이블에서 자기 노란 리본을 봤다고 알려준다.
+    events:
+      - id: rad_ev_missing
+        kind: loss
+        summary: 강수가 녹음기가 자취를 감췄다고 알린다.
+        actor: rad_gangsu
+        audience: [rad_nari, rad_taerim, rad_gangsu]
+        depends_on: [rad_ev_owner]
+        writes: {id: rad_status_missing, subject: rad_recorder, predicate: status, value: 분실, known_by: [rad_nari, rad_taerim, rad_gangsu]}
+        evidence_terms: [녹음기]
+      - id: rad_ev_ribbon
+        kind: introduce
+        summary: 태림이 케이블 식별용 리본이 노란색이라는 것을 나리에게만 말한다.
+        actor: rad_taerim
+        audience: [rad_nari, rad_taerim]
+        writes: {id: rad_tag, subject: rad_recorder, predicate: cable_ribbon, value: 노란색, known_by: [rad_nari, rad_taerim]}
+        evidence_terms: [노란, 리본]
+  - id: rad_search
+    timestamp: "2026-10-14T18:25:00+09:00"
+    participants: [rad_nari, rad_taerim, rad_gangsu]
+    target_messages: 30
+    complexity: complex
+    directions: 태림이 리본을 다시 보고 조건이 맞았다고 판단한다. 장비가 꽂힌 채 창고 선반에 있음을 확인하고 팀에게 알린다. 분실이 고의였다고 단정하지 않는다.
+    events:
+      - id: rad_ev_tagshare
+        kind: acquire
+        summary: 나리가 녹음기 케이블에 묶인 노란색 리본을 강수에게 알려준다.
+        actor: rad_nari
+        audience: [rad_nari, rad_taerim, rad_gangsu]
+        depends_on: [rad_ev_ribbon]
+        shares: rad_tag
+        evidence_terms: [노란, 리본]
+      - id: rad_ev_found
+        kind: discover
+        summary: 태림이 녹음기를 나룻터 창고에서 찾았다고 알린다.
+        actor: rad_taerim
+        audience: [rad_nari, rad_taerim, rad_gangsu]
+        depends_on: [rad_ev_missing, rad_ev_tagshare]
+        requires_current: [rad_status_missing]
+        replaces: rad_status_missing
+        writes: {id: rad_status_found, subject: rad_recorder, predicate: status, value: 찾음, known_by: [rad_nari, rad_taerim, rad_gangsu]}
+        evidence_terms: [찾았]
+      - id: rad_ev_place
+        kind: introduce
+        summary: 태림이 발견 장소 이름을 다시 알려준다.
+        actor: rad_taerim
+        audience: [rad_nari, rad_taerim, rad_gangsu]
+        depends_on: [rad_ev_found]
+        writes: {id: rad_place, subject: rad_recorder, predicate: found_at, value: rad_depot, entity_ref: true, known_by: [rad_nari, rad_taerim, rad_gangsu]}
+        evidence_terms: [나룻터 창고]
+  - id: rad_winddown
+    timestamp: "2026-10-15T16:30:00+09:00"
+    participants: [rad_nari, rad_taerim, rad_gangsu]
+    target_messages: 30
+    complexity: ordinary
+    directions: 분실 소동 이후 녹음기를 말리고 팀 장비를 정리한다. 다들 자기 우산으로 착각하는 평범한 해프닝을 짧게 넣는다.
+    events:
+      - id: rad_ev_list
+        kind: promise
+        summary: 나리가 다음 방송 전까지 장비 목록을 만들어 오기로 한다.
+        actor: rad_nari
+        audience: [rad_nari, rad_taerim, rad_gangsu]
+        writes: {id: rad_inventory, subject: rad_nari, predicate: obligation, value: 장비 목록 작성, known_by: [rad_nari, rad_taerim, rad_gangsu]}
+        evidence_terms: [목록]
+  - id: rad_final
+    timestamp: "2026-10-19T20:00:00+09:00"
+    participants: [rad_nari, rad_taerim, rad_gangsu]
+    target_messages: 30
+    complexity: complex
+    directions: 강수는 녹음기를 나리에게 아예 건넨다. 이제는 빌려 쓰는 관계가 아니라 소유가 이동했다는 것이 함축 속에서도 분명해야 한다.
+    events:
+      - id: rad_ev_transfer
+        kind: transfer
+        summary: 강수가 녹음기를 더 쓸 사람인 나리에게 선물한다.
+        actor: rad_gangsu
+        audience: [rad_nari, rad_taerim, rad_gangsu]
+        depends_on: [rad_ev_owner, rad_ev_found]
+        requires_current: [rad_status_found, rad_owner_old]
+        replaces: rad_owner_old
+        writes: {id: rad_owner_new, subject: rad_recorder, predicate: owner, value: rad_nari, entity_ref: true, known_by: [rad_nari, rad_taerim, rad_gangsu]}
+questions:
+  - {id: rad_q_tag_hidden, scene_id: rad_missing, text: "강수가 그날까지 들은 이야기로 케이블 리본의 색을 답할 수 있다면 답하라.", perspective: rad_gangsu, category: character_knowledge, difficulty: hard, answer_type: text, facts: [rad_tag]}
+  - {id: rad_q_tag_later, scene_id: rad_search, text: "수색 때 나리에게 들은 케이블 표식은 무슨 색인가?", perspective: rad_gangsu, category: evidence_attribution, difficulty: medium, answer_type: text, facts: [rad_tag], evidence_events: [rad_ev_tagshare], variants: [노랑, 노란 색]}
+  - {id: rad_q_place, scene_id: rad_final, text: "기기를 회수한 곳의 셔터는 무슨 색이었나?", category: multi_hop, difficulty: hard, answer_type: text, operation: follow, facts: [rad_place, rad_shutter], evidence_events: [rad_ev_depot, rad_ev_place], variants: [파랑, 파란 색]}
+  - {id: rad_q_owner, scene_id: rad_final, text: "강수가 돌려주지 않아도 된다고 한 물건은 최종적으로 누구 것인가?", category: subject_object_omission, difficulty: medium, answer_type: entity, facts: [rad_owner_new], evidence_events: [rad_ev_transfer]}
+  - {id: rad_q_status, scene_id: rad_missing, text: "빈 케이스가 남았을 때 팀이 파악한 장비 상태는 무엇이었나?", category: temporal_state, difficulty: easy, answer_type: text, facts: [rad_status_missing], evidence_events: [rad_ev_missing], variants: [분실 상태, 없어졌다]}
+  - {id: rad_q_time, scene_id: rad_final, text: "녹음기가 창고에 놓인 정확한 시각은 언제인가?", category: unknown, difficulty: medium, answer_type: text, facts: [rad_unknown_time]}

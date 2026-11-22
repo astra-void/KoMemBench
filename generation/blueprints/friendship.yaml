@@ -1,0 +1,121 @@
+scenario_id: ex_friends
+world_id: ex_rooftop_world
+split: examples
+genre: friendship
+specification_version: "1.0"
+premise: 세 친구가 늦가을 옥상 상영회를 준비한다. 장비가 한동안 돌아가며 손에 들어가고 모임 일정도 바뀐다.
+entities:
+  - {id: ex_mira, kind: person, name: 미라, profile: 친구들에게 짧은 반말을 쓰고 약속은 확실히 확인한다.}
+  - {id: ex_yeji, kind: person, name: 예지, profile: 농담을 받아치면서 남의 기분을 살핀다.}
+  - {id: ex_jun, kind: person, name: 준호, profile: 장난스럽지만 물건을 맡을 때는 꼼꼼하다.}
+  - {id: ex_projector, kind: object, name: 영사기, profile: 미라가 갖고 있던 오래된 휴대용 영사기.}
+  - {id: ex_workshop, kind: location, name: 은행나무 공방, profile: 준호가 저녁에 쓰는 동네 공방.}
+  - {id: ex_screening, kind: group, name: 옥상 상영회, profile: 동네 친구끼리 여는 작은 영화 모임.}
+initial_facts:
+  - {id: ex_unknown_donor, subject: ex_projector, predicate: donor, value: null}
+ambience: [난간에 바람이 분다, 종이컵이 모자란다, 귤을 나눠 먹는다]
+scenes:
+  - id: ex_setup
+    timestamp: "2026-10-02T18:10:00+09:00"
+    participants: [ex_mira, ex_yeji, ex_jun]
+    target_messages: 10
+    complexity: ordinary
+    directions: 옥상에서 장비와 시간을 확인한다. 준호가 내려간 사이에 미라와 예지가 잠깐 따로 이야기한다.
+    events:
+      - id: ex_ev_owned
+        kind: introduce
+        summary: 미라가 자기 영사기를 쓰자고 한다.
+        actor: ex_mira
+        audience: [ex_mira, ex_yeji, ex_jun]
+        writes: {id: ex_owner_old, subject: ex_projector, predicate: owner, value: ex_mira, entity_ref: true, known_by: [ex_mira, ex_yeji, ex_jun]}
+        evidence_terms: [영사기, 내 거]
+      - id: ex_ev_workshop
+        kind: introduce
+        summary: 준호가 저녁에 은행나무 공방을 쓴다고 한다.
+        actor: ex_jun
+        audience: [ex_mira, ex_yeji, ex_jun]
+        writes: {id: ex_jun_place, subject: ex_jun, predicate: workshop, value: ex_workshop, entity_ref: true, known_by: [ex_mira, ex_yeji, ex_jun]}
+        evidence_terms: [은행나무 공방]
+      - id: ex_ev_first_date
+        kind: introduce
+        summary: 첫 공지 날짜는 10월 10일이다.
+        actor: ex_yeji
+        audience: [ex_mira, ex_yeji, ex_jun]
+        writes: {id: ex_date_old, subject: ex_screening, predicate: date, value: "2026-10-10", known_by: [ex_mira, ex_yeji, ex_jun]}
+        evidence_terms: [10일]
+      - id: ex_ev_secret
+        kind: introduce
+        summary: 미라는 예지에게만 여분 열쇠를 귤 상자 밑에 뒀다고 알려준다.
+        actor: ex_mira
+        audience: [ex_mira, ex_yeji]
+        writes: {id: ex_key_place, subject: ex_workshop, predicate: spare_key, value: 귤 상자 밑, known_by: [ex_mira, ex_yeji]}
+        evidence_terms: [귤 상자 밑]
+  - id: ex_changes
+    timestamp: "2026-10-05T19:00:00+09:00"
+    participants: [ex_mira, ex_yeji, ex_jun]
+    target_messages: 10
+    complexity: complex
+    directions: 상영회 날짜를 당기고 미라가 준호에게 영사기를 넘긴다. 친구 둘이 당번을 나눠 맡는다.
+    events:
+      - id: ex_ev_correct
+        kind: correction
+        summary: 예지가 10월 10일 공지를 정정해 10월 9일로 잡는다.
+        actor: ex_yeji
+        audience: [ex_mira, ex_yeji, ex_jun]
+        depends_on: [ex_ev_first_date]
+        replaces: ex_date_old
+        writes: {id: ex_date_new, subject: ex_screening, predicate: date, value: "2026-10-09", known_by: [ex_mira, ex_yeji, ex_jun]}
+        evidence_terms: [9일]
+      - id: ex_ev_transfer
+        kind: transfer
+        summary: 미라가 준호에게 영사기를 선물한다.
+        actor: ex_mira
+        audience: [ex_mira, ex_yeji, ex_jun]
+        depends_on: [ex_ev_owned]
+        replaces: ex_owner_old
+        writes: {id: ex_owner_new, subject: ex_projector, predicate: owner, value: ex_jun, entity_ref: true, known_by: [ex_mira, ex_yeji, ex_jun]}
+        evidence_terms: [영사기, 그냥 가져]
+      - id: ex_ev_pair
+        kind: relationship
+        summary: 예지와 준호가 당번 짝을 맺는다.
+        actor: ex_yeji
+        audience: [ex_mira, ex_yeji, ex_jun]
+        writes: {id: ex_pair_active, subject: ex_yeji, predicate: relationship, counterparty: ex_jun, value: 당번 짝, known_by: [ex_mira, ex_yeji, ex_jun]}
+        evidence_terms: [당번 짝]
+  - id: ex_return
+    timestamp: "2026-10-09T21:30:00+09:00"
+    participants: [ex_mira, ex_yeji, ex_jun]
+    target_messages: 10
+    complexity: complex
+    directions: 상영회가 끝나고 공방으로 갈 준호에게 열쇠 위치를 공개한다. 당번 짝은 여기서 해산한다.
+    events:
+      - id: ex_ev_disclose
+        kind: disclosure
+        summary: 예지가 준호에게 여분 열쇠의 위치를 알려주고 미라도 듣는다.
+        actor: ex_yeji
+        audience: [ex_mira, ex_yeji, ex_jun]
+        depends_on: [ex_ev_secret]
+        shares: ex_key_place
+        evidence_terms: [귤 상자 밑]
+      - id: ex_ev_end_pair
+        kind: relationship
+        summary: 할 일을 끝낸 예지와 준호가 당번 짝을 끝낸다.
+        actor: ex_jun
+        audience: [ex_mira, ex_yeji, ex_jun]
+        depends_on: [ex_ev_pair]
+        replaces: ex_pair_active
+        writes: {id: ex_pair_ended, subject: ex_yeji, predicate: relationship, counterparty: ex_jun, value: 종료, known_by: [ex_mira, ex_yeji, ex_jun]}
+        evidence_terms: [해산]
+questions:
+  - {id: ex_q_owner_before, scene_id: ex_setup, text: "준비를 처음 시작했을 때 영사기는 누구 것이었나?", category: factual_recall, difficulty: easy, answer_type: entity, facts: [ex_owner_old], evidence_events: [ex_ev_owned], variants: [미라 거, 미라의 것]}
+  - {id: ex_q_workshop, scene_id: ex_changes, text: "준호가 저녁에 쓰는 작업 공간 이름은?", category: factual_recall, difficulty: easy, answer_type: entity, facts: [ex_jun_place], evidence_events: [ex_ev_workshop], variants: [은행나무공방]}
+  - {id: ex_q_before_date, scene_id: ex_setup, text: "옥상에서 처음 정한 상영 날짜는 언제였나?", category: temporal_state, difficulty: easy, answer_type: date, facts: [ex_date_old], evidence_events: [ex_ev_first_date]}
+  - {id: ex_q_current_date, scene_id: ex_return, text: "공지를 고친 뒤 상영회는 며칠로 최종 확정됐나?", category: correction_contradiction, difficulty: medium, answer_type: date, facts: [ex_date_new], evidence_events: [ex_ev_correct]}
+  - {id: ex_q_owner_now, scene_id: ex_changes, text: "미라가 그냥 가져가라고 한 물건은 그 뒤 누구 소유가 되었나?", category: subject_object_omission, difficulty: medium, answer_type: entity, facts: [ex_owner_new], evidence_events: [ex_ev_transfer], variants: [준호 거, 준호의 것]}
+  - {id: ex_q_early_private, scene_id: ex_changes, text: "준호는 이때 공방의 여분 열쇠가 어디에 있는지 알 수 있었나? 위치를 답하라.", perspective: ex_jun, category: character_knowledge, difficulty: hard, answer_type: text, facts: [ex_key_place]}
+  - {id: ex_q_early_known, scene_id: ex_changes, text: "예지가 미라한테만 따로 들은 공방 열쇠 위치는 어디였나?", perspective: ex_yeji, category: reference_resolution, difficulty: medium, answer_type: text, facts: [ex_key_place], evidence_events: [ex_ev_secret], variants: [귤 상자 아래]}
+  - {id: ex_q_late_known, scene_id: ex_return, text: "영화가 끝나고 나서 준호가 들은 예비 열쇠의 위치는?", perspective: ex_jun, category: character_knowledge, difficulty: medium, answer_type: text, facts: [ex_key_place], evidence_events: [ex_ev_disclose], variants: [귤 상자 아래]}
+  - {id: ex_q_pair_before, scene_id: ex_changes, text: "일정이 바뀐 날 예지와 준호는 어떤 사이로 일을 맡았나?", category: relationship_evolution, difficulty: medium, answer_type: text, facts: [ex_pair_active], evidence_events: [ex_ev_pair], variants: [당번 파트너]}
+  - {id: ex_q_pair_after, scene_id: ex_return, text: "상영을 마친 예지와 준호의 당번 짝은 어떻게 됐나?", category: relationship_evolution, difficulty: medium, answer_type: text, facts: [ex_pair_ended], evidence_events: [ex_ev_end_pair], variants: [해산, 끝났다, 당번 짝을 끝냈다]}
+  - {id: ex_q_chain, scene_id: ex_return, text: "영화가 끝난 뒤 영사기를 소유한 사람이 평소 저녁에 쓰는 공방은 어디인가?", category: multi_hop, difficulty: hard, answer_type: entity, operation: follow, facts: [ex_owner_new, ex_jun_place], evidence_events: [ex_ev_transfer, ex_ev_workshop], variants: [은행나무공방]}
+  - {id: ex_q_donor, scene_id: ex_return, text: "미라가 처음 이 영사기를 누구한테 받았는가?", category: unknown, difficulty: medium, answer_type: entity, facts: [ex_unknown_donor]}

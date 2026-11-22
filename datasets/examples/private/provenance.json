@@ -1,0 +1,107 @@
+{
+  "source": "hand-authored",
+  "scenario_id": "ex_friends",
+  "specification_version": "1.0",
+  "seed": 42,
+  "plan_hash": "d40acb79c982a83f7fef58c886a0f6cf153f517bfb8e14592d089a6daf0faf4a",
+  "event_alignment": {
+    "ex_ev_owned": [
+      "ex_friends_m00002"
+    ],
+    "ex_ev_workshop": [
+      "ex_friends_m00004"
+    ],
+    "ex_ev_first_date": [
+      "ex_friends_m00005"
+    ],
+    "ex_ev_secret": [
+      "ex_friends_m00009"
+    ],
+    "ex_ev_correct": [
+      "ex_friends_m00011"
+    ],
+    "ex_ev_transfer": [
+      "ex_friends_m00015"
+    ],
+    "ex_ev_pair": [
+      "ex_friends_m00017"
+    ],
+    "ex_ev_disclose": [
+      "ex_friends_m00023"
+    ],
+    "ex_ev_end_pair": [
+      "ex_friends_m00027"
+    ]
+  },
+  "generation_metadata": {},
+  "scene_quality": [
+    {
+      "scene_id": "ex_setup",
+      "checks_passed": 80,
+      "errors": [],
+      "review_flags": []
+    },
+    {
+      "scene_id": "ex_changes",
+      "checks_passed": 76,
+      "errors": [],
+      "review_flags": []
+    },
+    {
+      "scene_id": "ex_return",
+      "checks_passed": 72,
+      "errors": [],
+      "review_flags": []
+    }
+  ],
+  "scene_reviews": {
+    "ex_setup": {
+      "draft_hash": "e82743693bbb909df98398b91730afb3aa5a8dc42cde09cf90efe67eddc9acf1",
+      "reviewer": "repository example fixture author",
+      "reviewer_kind": "fixture_author",
+      "decision": "approved",
+      "notes": "Scripted evidence and audience checked against exact fixture turns."
+    },
+    "ex_changes": {
+      "draft_hash": "69ec57c2cb2d94dd0beaebfbf56e0db63b7859280d2b6ee9f3d340097da6249d",
+      "reviewer": "repository example fixture author",
+      "reviewer_kind": "fixture_author",
+      "decision": "approved",
+      "notes": "Scripted evidence and audience checked against exact fixture turns."
+    },
+    "ex_return": {
+      "draft_hash": "938f5d5be90316f122b6c401615d4083f7b98c88eb03871378df6e8780dea7e3",
+      "reviewer": "repository example fixture author",
+      "reviewer_kind": "fixture_author",
+      "decision": "approved",
+      "notes": "Scripted evidence and audience checked against exact fixture turns."
+    }
+  },
+  "validation_status": "passed",
+  "dataset_quality": {
+    "checks_passed": 177,
+    "errors": [],
+    "review_flags": []
+  },
+  "question_review": {
+    "artifact_hash": "324ab2b56329351b06e2b5b60635f4b012ad802ee75601a822b0866e6940ab5f",
+    "reviewer": "repository example fixture author",
+    "reviewer_kind": "fixture_author",
+    "notes": "Verified against the scripted evidence and deterministic timeline.",
+    "approved_question_ids": [
+      "ex_q_owner_before",
+      "ex_q_workshop",
+      "ex_q_before_date",
+      "ex_q_current_date",
+      "ex_q_owner_now",
+      "ex_q_early_private",
+      "ex_q_early_known",
+      "ex_q_late_known",
+      "ex_q_pair_before",
+      "ex_q_pair_after",
+      "ex_q_chain",
+      "ex_q_donor"
+    ]
+  },
+  "human_review_status": "not_performed"
+}

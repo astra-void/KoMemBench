@@ -1,0 +1,12 @@
+{"question_id":"ex_q_owner_before","answer":"미라의 것"}
+{"question_id":"ex_q_workshop","answer":"은행나무공방","evidence_message_ids":["ex_friends_m00004"]}
+{"question_id":"ex_q_before_date","answer":"2026-10-10"}
+{"question_id":"ex_q_current_date","answer":"2026-10-10","evidence_message_ids":["ex_friends_m00011"]}
+{"question_id":"ex_q_owner_now","answer":"준호 거","evidence_message_ids":["ex_friends_m00015"]}
+{"question_id":"ex_q_early_private","answer":"귤 상자 밑","evidence_message_ids":["ex_friends_m00009"]}
+{"question_id":"ex_q_early_known","answer":"귤 상자 아래","evidence_message_ids":["ex_friends_m00009"]}
+{"question_id":"ex_q_late_known","answer":"귤 상자 밑","evidence_message_ids":["ex_friends_m00023"]}
+{"question_id":"ex_q_pair_before","answer":"당번 짝"}
+{"question_id":"ex_q_pair_after","answer":"해산","evidence_message_ids":["ex_friends_m00027"]}
+{"question_id":"ex_q_chain","answer":"은행나무 공방","evidence_message_ids":["ex_friends_m00004"]}
+{"question_id":"ex_q_donor","abstained":true}

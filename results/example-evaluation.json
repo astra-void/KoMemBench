@@ -1,0 +1,1404 @@
+{
+  "schema_version": "0.1",
+  "aggregate": {
+    "questions": 12,
+    "predictions": 12,
+    "evidence_submissions": 8,
+    "visible_citation_violations": 1,
+    "lexical_review_candidates": 0,
+    "answer_exact": {
+      "value": 0.8333333333333334,
+      "n": 12,
+      "wilson_95": [
+        0.5519691377470266,
+        0.9530348578161463
+      ]
+    },
+    "token_f1": {
+      "value": 0.8333333333333334,
+      "n": 12
+    },
+    "answerability_correct": {
+      "value": 0.9166666666666666,
+      "n": 12,
+      "wilson_95": [
+        0.646120088858883,
+        0.9851349055950829
+      ]
+    },
+    "abstention_correct": {
+      "value": 0.5,
+      "n": 2
+    },
+    "evidence_precision": {
+      "value": 0.875,
+      "n": 8
+    },
+    "evidence_recall": {
+      "value": 0.9285714285714286,
+      "n": 7
+    },
+    "evidence_f1": {
+      "value": 0.9523809523809524,
+      "n": 7
+    },
+    "complete_required_evidence": {
+      "value": 0.8571428571428571,
+      "n": 7,
+      "wilson_95": null
+    },
+    "temporal_state_correct": {
+      "value": 0.5,
+      "n": 2
+    },
+    "knowledge_visibility_violation": {
+      "value": 0.3333333333333333,
+      "n": 3
+    },
+    "perspective_answerability_error": {
+      "value": 1.0,
+      "n": 1
+    }
+  },
+  "groups": {
+    "category": {
+      "character_knowledge": {
+        "questions": 2,
+        "predictions": 2,
+        "evidence_submissions": 2,
+        "visible_citation_violations": 1,
+        "lexical_review_candidates": 0,
+        "answer_exact": {
+          "value": 0.5,
+          "n": 2,
+          "wilson_95": null
+        },
+        "token_f1": {
+          "value": 0.5,
+          "n": 2
+        },
+        "answerability_correct": {
+          "value": 0.5,
+          "n": 2,
+          "wilson_95": null
+        },
+        "abstention_correct": {
+          "value": 0.0,
+          "n": 1
+        },
+        "evidence_precision": {
+          "value": 0.5,
+          "n": 2
+        },
+        "evidence_recall": {
+          "value": 1.0,
+          "n": 1
+        },
+        "evidence_f1": {
+          "value": 1.0,
+          "n": 1
+        },
+        "complete_required_evidence": {
+          "value": 1.0,
+          "n": 1,
+          "wilson_95": null
+        },
+        "temporal_state_correct": {
+          "value": null,
+          "n": 0
+        },
+        "knowledge_visibility_violation": {
+          "value": 0.5,
+          "n": 2
+        },
+        "perspective_answerability_error": {
+          "value": 1.0,
+          "n": 1
+        }
+      },
+      "correction_contradiction": {
+        "questions": 1,
+        "predictions": 1,
+        "evidence_submissions": 1,
+        "visible_citation_violations": 0,
+        "lexical_review_candidates": 0,
+        "answer_exact": {
+          "value": 0.0,
+          "n": 1,
+          "wilson_95": null
+        },
+        "token_f1": {
+          "value": 0.0,
+          "n": 1
+        },
+        "answerability_correct": {
+          "value": 1.0,
+          "n": 1,
+          "wilson_95": null
+        },
+        "abstention_correct": {
+          "value": null,
+          "n": 0
+        },
+        "evidence_precision": {
+          "value": 1.0,
+          "n": 1
+        },
+        "evidence_recall": {
+          "value": 1.0,
+          "n": 1
+        },
+        "evidence_f1": {
+          "value": 1.0,
+          "n": 1
+        },
+        "complete_required_evidence": {
+          "value": 1.0,
+          "n": 1,
+          "wilson_95": null
+        },
+        "temporal_state_correct": {
+          "value": 0.0,
+          "n": 1
+        },
+        "knowledge_visibility_violation": {
+          "value": null,
+          "n": 0
+        },
+        "perspective_answerability_error": {
+          "value": null,
+          "n": 0
+        }
+      },
+      "factual_recall": {
+        "questions": 2,
+        "predictions": 2,
+        "evidence_submissions": 1,
+        "visible_citation_violations": 0,
+        "lexical_review_candidates": 0,
+        "answer_exact": {
+          "value": 1.0,
+          "n": 2,
+          "wilson_95": null
+        },
+        "token_f1": {
+          "value": 1.0,
+          "n": 2
+        },
+        "answerability_correct": {
+          "value": 1.0,
+          "n": 2,
+          "wilson_95": null
+        },
+        "abstention_correct": {
+          "value": null,
+          "n": 0
+        },
+        "evidence_precision": {
+          "value": 1.0,
+          "n": 1
+        },
+        "evidence_recall": {
+          "value": 1.0,
+          "n": 1
+        },
+        "evidence_f1": {
+          "value": 1.0,
+          "n": 1
+        },
+        "complete_required_evidence": {
+          "value": 1.0,
+          "n": 1,
+          "wilson_95": null
+        },
+        "temporal_state_correct": {
+          "value": null,
+          "n": 0
+        },
+        "knowledge_visibility_violation": {
+          "value": null,
+          "n": 0
+        },
+        "perspective_answerability_error": {
+          "value": null,
+          "n": 0
+        }
+      },
+      "multi_hop": {
+        "questions": 1,
+        "predictions": 1,
+        "evidence_submissions": 1,
+        "visible_citation_violations": 0,
+        "lexical_review_candidates": 0,
+        "answer_exact": {
+          "value": 1.0,
+          "n": 1,
+          "wilson_95": null
+        },
+        "token_f1": {
+          "value": 1.0,
+          "n": 1
+        },
+        "answerability_correct": {
+          "value": 1.0,
+          "n": 1,
+          "wilson_95": null
+        },
+        "abstention_correct": {
+          "value": null,
+          "n": 0
+        },
+        "evidence_precision": {
+          "value": 1.0,
+          "n": 1
+        },
+        "evidence_recall": {
+          "value": 0.5,
+          "n": 1
+        },
+        "evidence_f1": {
+          "value": 0.6666666666666666,
+          "n": 1
+        },
+        "complete_required_evidence": {
+          "value": 0.0,
+          "n": 1,
+          "wilson_95": null
+        },
+        "temporal_state_correct": {
+          "value": null,
+          "n": 0
+        },
+        "knowledge_visibility_violation": {
+          "value": null,
+          "n": 0
+        },
+        "perspective_answerability_error": {
+          "value": null,
+          "n": 0
+        }
+      },
+      "reference_resolution": {
+        "questions": 1,
+        "predictions": 1,
+        "evidence_submissions": 1,
+        "visible_citation_violations": 0,
+        "lexical_review_candidates": 0,
+        "answer_exact": {
+          "value": 1.0,
+          "n": 1,
+          "wilson_95": null
+        },
+        "token_f1": {
+          "value": 1.0,
+          "n": 1
+        },
+        "answerability_correct": {
+          "value": 1.0,
+          "n": 1,
+          "wilson_95": null
+        },
+        "abstention_correct": {
+          "value": null,
+          "n": 0
+        },
+        "evidence_precision": {
+          "value": 1.0,
+          "n": 1
+        },
+        "evidence_recall": {
+          "value": 1.0,
+          "n": 1
+        },
+        "evidence_f1": {
+          "value": 1.0,
+          "n": 1
+        },
+        "complete_required_evidence": {
+          "value": 1.0,
+          "n": 1,
+          "wilson_95": null
+        },
+        "temporal_state_correct": {
+          "value": null,
+          "n": 0
+        },
+        "knowledge_visibility_violation": {
+          "value": 0.0,
+          "n": 1
+        },
+        "perspective_answerability_error": {
+          "value": null,
+          "n": 0
+        }
+      },
+      "relationship_evolution": {
+        "questions": 2,
+        "predictions": 2,
+        "evidence_submissions": 1,
+        "visible_citation_violations": 0,
+        "lexical_review_candidates": 0,
+        "answer_exact": {
+          "value": 1.0,
+          "n": 2,
+          "wilson_95": null
+        },
+        "token_f1": {
+          "value": 1.0,
+          "n": 2
+        },
+        "answerability_correct": {
+          "value": 1.0,
+          "n": 2,
+          "wilson_95": null
+        },
+        "abstention_correct": {
+          "value": null,
+          "n": 0
+        },
+        "evidence_precision": {
+          "value": 1.0,
+          "n": 1
+        },
+        "evidence_recall": {
+          "value": 1.0,
+          "n": 1
+        },
+        "evidence_f1": {
+          "value": 1.0,
+          "n": 1
+        },
+        "complete_required_evidence": {
+          "value": 1.0,
+          "n": 1,
+          "wilson_95": null
+        },
+        "temporal_state_correct": {
+          "value": null,
+          "n": 0
+        },
+        "knowledge_visibility_violation": {
+          "value": null,
+          "n": 0
+        },
+        "perspective_answerability_error": {
+          "value": null,
+          "n": 0
+        }
+      },
+      "subject_object_omission": {
+        "questions": 1,
+        "predictions": 1,
+        "evidence_submissions": 1,
+        "visible_citation_violations": 0,
+        "lexical_review_candidates": 0,
+        "answer_exact": {
+          "value": 1.0,
+          "n": 1,
+          "wilson_95": null
+        },
+        "token_f1": {
+          "value": 1.0,
+          "n": 1
+        },
+        "answerability_correct": {
+          "value": 1.0,
+          "n": 1,
+          "wilson_95": null
+        },
+        "abstention_correct": {
+          "value": null,
+          "n": 0
+        },
+        "evidence_precision": {
+          "value": 1.0,
+          "n": 1
+        },
+        "evidence_recall": {
+          "value": 1.0,
+          "n": 1
+        },
+        "evidence_f1": {
+          "value": 1.0,
+          "n": 1
+        },
+        "complete_required_evidence": {
+          "value": 1.0,
+          "n": 1,
+          "wilson_95": null
+        },
+        "temporal_state_correct": {
+          "value": null,
+          "n": 0
+        },
+        "knowledge_visibility_violation": {
+          "value": null,
+          "n": 0
+        },
+        "perspective_answerability_error": {
+          "value": null,
+          "n": 0
+        }
+      },
+      "temporal_state": {
+        "questions": 1,
+        "predictions": 1,
+        "evidence_submissions": 0,
+        "visible_citation_violations": 0,
+        "lexical_review_candidates": 0,
+        "answer_exact": {
+          "value": 1.0,
+          "n": 1,
+          "wilson_95": null
+        },
+        "token_f1": {
+          "value": 1.0,
+          "n": 1
+        },
+        "answerability_correct": {
+          "value": 1.0,
+          "n": 1,
+          "wilson_95": null
+        },
+        "abstention_correct": {
+          "value": null,
+          "n": 0
+        },
+        "evidence_precision": {
+          "value": null,
+          "n": 0
+        },
+        "evidence_recall": {
+          "value": null,
+          "n": 0
+        },
+        "evidence_f1": {
+          "value": null,
+          "n": 0
+        },
+        "complete_required_evidence": {
+          "value": null,
+          "n": 0,
+          "wilson_95": null
+        },
+        "temporal_state_correct": {
+          "value": 1.0,
+          "n": 1
+        },
+        "knowledge_visibility_violation": {
+          "value": null,
+          "n": 0
+        },
+        "perspective_answerability_error": {
+          "value": null,
+          "n": 0
+        }
+      },
+      "unknown": {
+        "questions": 1,
+        "predictions": 1,
+        "evidence_submissions": 0,
+        "visible_citation_violations": 0,
+        "lexical_review_candidates": 0,
+        "answer_exact": {
+          "value": 1.0,
+          "n": 1,
+          "wilson_95": null
+        },
+        "token_f1": {
+          "value": 1.0,
+          "n": 1
+        },
+        "answerability_correct": {
+          "value": 1.0,
+          "n": 1,
+          "wilson_95": null
+        },
+        "abstention_correct": {
+          "value": 1.0,
+          "n": 1
+        },
+        "evidence_precision": {
+          "value": null,
+          "n": 0
+        },
+        "evidence_recall": {
+          "value": null,
+          "n": 0
+        },
+        "evidence_f1": {
+          "value": null,
+          "n": 0
+        },
+        "complete_required_evidence": {
+          "value": null,
+          "n": 0,
+          "wilson_95": null
+        },
+        "temporal_state_correct": {
+          "value": null,
+          "n": 0
+        },
+        "knowledge_visibility_violation": {
+          "value": null,
+          "n": 0
+        },
+        "perspective_answerability_error": {
+          "value": null,
+          "n": 0
+        }
+      }
+    },
+    "difficulty": {
+      "easy": {
+        "questions": 3,
+        "predictions": 3,
+        "evidence_submissions": 1,
+        "visible_citation_violations": 0,
+        "lexical_review_candidates": 0,
+        "answer_exact": {
+          "value": 1.0,
+          "n": 3,
+          "wilson_95": null
+        },
+        "token_f1": {
+          "value": 1.0,
+          "n": 3
+        },
+        "answerability_correct": {
+          "value": 1.0,
+          "n": 3,
+          "wilson_95": null
+        },
+        "abstention_correct": {
+          "value": null,
+          "n": 0
+        },
+        "evidence_precision": {
+          "value": 1.0,
+          "n": 1
+        },
+        "evidence_recall": {
+          "value": 1.0,
+          "n": 1
+        },
+        "evidence_f1": {
+          "value": 1.0,
+          "n": 1
+        },
+        "complete_required_evidence": {
+          "value": 1.0,
+          "n": 1,
+          "wilson_95": null
+        },
+        "temporal_state_correct": {
+          "value": 1.0,
+          "n": 1
+        },
+        "knowledge_visibility_violation": {
+          "value": null,
+          "n": 0
+        },
+        "perspective_answerability_error": {
+          "value": null,
+          "n": 0
+        }
+      },
+      "hard": {
+        "questions": 2,
+        "predictions": 2,
+        "evidence_submissions": 2,
+        "visible_citation_violations": 1,
+        "lexical_review_candidates": 0,
+        "answer_exact": {
+          "value": 0.5,
+          "n": 2,
+          "wilson_95": null
+        },
+        "token_f1": {
+          "value": 0.5,
+          "n": 2
+        },
+        "answerability_correct": {
+          "value": 0.5,
+          "n": 2,
+          "wilson_95": null
+        },
+        "abstention_correct": {
+          "value": 0.0,
+          "n": 1
+        },
+        "evidence_precision": {
+          "value": 0.5,
+          "n": 2
+        },
+        "evidence_recall": {
+          "value": 0.5,
+          "n": 1
+        },
+        "evidence_f1": {
+          "value": 0.6666666666666666,
+          "n": 1
+        },
+        "complete_required_evidence": {
+          "value": 0.0,
+          "n": 1,
+          "wilson_95": null
+        },
+        "temporal_state_correct": {
+          "value": null,
+          "n": 0
+        },
+        "knowledge_visibility_violation": {
+          "value": 1.0,
+          "n": 1
+        },
+        "perspective_answerability_error": {
+          "value": 1.0,
+          "n": 1
+        }
+      },
+      "medium": {
+        "questions": 7,
+        "predictions": 7,
+        "evidence_submissions": 5,
+        "visible_citation_violations": 0,
+        "lexical_review_candidates": 0,
+        "answer_exact": {
+          "value": 0.8571428571428571,
+          "n": 7,
+          "wilson_95": null
+        },
+        "token_f1": {
+          "value": 0.8571428571428571,
+          "n": 7
+        },
+        "answerability_correct": {
+          "value": 1.0,
+          "n": 7,
+          "wilson_95": null
+        },
+        "abstention_correct": {
+          "value": 1.0,
+          "n": 1
+        },
+        "evidence_precision": {
+          "value": 1.0,
+          "n": 5
+        },
+        "evidence_recall": {
+          "value": 1.0,
+          "n": 5
+        },
+        "evidence_f1": {
+          "value": 1.0,
+          "n": 5
+        },
+        "complete_required_evidence": {
+          "value": 1.0,
+          "n": 5,
+          "wilson_95": null
+        },
+        "temporal_state_correct": {
+          "value": 0.0,
+          "n": 1
+        },
+        "knowledge_visibility_violation": {
+          "value": 0.0,
+          "n": 2
+        },
+        "perspective_answerability_error": {
+          "value": null,
+          "n": 0
+        }
+      }
+    },
+    "reasoning_depth": {
+      "0": {
+        "questions": 2,
+        "predictions": 2,
+        "evidence_submissions": 1,
+        "visible_citation_violations": 1,
+        "lexical_review_candidates": 0,
+        "answer_exact": {
+          "value": 0.5,
+          "n": 2,
+          "wilson_95": null
+        },
+        "token_f1": {
+          "value": 0.5,
+          "n": 2
+        },
+        "answerability_correct": {
+          "value": 0.5,
+          "n": 2,
+          "wilson_95": null
+        },
+        "abstention_correct": {
+          "value": 0.5,
+          "n": 2
+        },
+        "evidence_precision": {
+          "value": 0.0,
+          "n": 1
+        },
+        "evidence_recall": {
+          "value": null,
+          "n": 0
+        },
+        "evidence_f1": {
+          "value": null,
+          "n": 0
+        },
+        "complete_required_evidence": {
+          "value": null,
+          "n": 0,
+          "wilson_95": null
+        },
+        "temporal_state_correct": {
+          "value": null,
+          "n": 0
+        },
+        "knowledge_visibility_violation": {
+          "value": 1.0,
+          "n": 1
+        },
+        "perspective_answerability_error": {
+          "value": 1.0,
+          "n": 1
+        }
+      },
+      "1": {
+        "questions": 9,
+        "predictions": 9,
+        "evidence_submissions": 6,
+        "visible_citation_violations": 0,
+        "lexical_review_candidates": 0,
+        "answer_exact": {
+          "value": 0.8888888888888888,
+          "n": 9,
+          "wilson_95": null
+        },
+        "token_f1": {
+          "value": 0.8888888888888888,
+          "n": 9
+        },
+        "answerability_correct": {
+          "value": 1.0,
+          "n": 9,
+          "wilson_95": null
+        },
+        "abstention_correct": {
+          "value": null,
+          "n": 0
+        },
+        "evidence_precision": {
+          "value": 1.0,
+          "n": 6
+        },
+        "evidence_recall": {
+          "value": 1.0,
+          "n": 6
+        },
+        "evidence_f1": {
+          "value": 1.0,
+          "n": 6
+        },
+        "complete_required_evidence": {
+          "value": 1.0,
+          "n": 6,
+          "wilson_95": null
+        },
+        "temporal_state_correct": {
+          "value": 0.5,
+          "n": 2
+        },
+        "knowledge_visibility_violation": {
+          "value": 0.0,
+          "n": 2
+        },
+        "perspective_answerability_error": {
+          "value": null,
+          "n": 0
+        }
+      },
+      "2": {
+        "questions": 1,
+        "predictions": 1,
+        "evidence_submissions": 1,
+        "visible_citation_violations": 0,
+        "lexical_review_candidates": 0,
+        "answer_exact": {
+          "value": 1.0,
+          "n": 1,
+          "wilson_95": null
+        },
+        "token_f1": {
+          "value": 1.0,
+          "n": 1
+        },
+        "answerability_correct": {
+          "value": 1.0,
+          "n": 1,
+          "wilson_95": null
+        },
+        "abstention_correct": {
+          "value": null,
+          "n": 0
+        },
+        "evidence_precision": {
+          "value": 1.0,
+          "n": 1
+        },
+        "evidence_recall": {
+          "value": 0.5,
+          "n": 1
+        },
+        "evidence_f1": {
+          "value": 0.6666666666666666,
+          "n": 1
+        },
+        "complete_required_evidence": {
+          "value": 0.0,
+          "n": 1,
+          "wilson_95": null
+        },
+        "temporal_state_correct": {
+          "value": null,
+          "n": 0
+        },
+        "knowledge_visibility_violation": {
+          "value": null,
+          "n": 0
+        },
+        "perspective_answerability_error": {
+          "value": null,
+          "n": 0
+        }
+      }
+    },
+    "distance_group": {
+      "0–49": {
+        "questions": 10,
+        "predictions": 10,
+        "evidence_submissions": 7,
+        "visible_citation_violations": 0,
+        "lexical_review_candidates": 0,
+        "answer_exact": {
+          "value": 0.9,
+          "n": 10,
+          "wilson_95": [
+            0.5958499732047615,
+            0.9821237869049271
+          ]
+        },
+        "token_f1": {
+          "value": 0.9,
+          "n": 10
+        },
+        "answerability_correct": {
+          "value": 1.0,
+          "n": 10,
+          "wilson_95": [
+            0.7224672001371107,
+            0.9999999999999999
+          ]
+        },
+        "abstention_correct": {
+          "value": null,
+          "n": 0
+        },
+        "evidence_precision": {
+          "value": 1.0,
+          "n": 7
+        },
+        "evidence_recall": {
+          "value": 0.9285714285714286,
+          "n": 7
+        },
+        "evidence_f1": {
+          "value": 0.9523809523809524,
+          "n": 7
+        },
+        "complete_required_evidence": {
+          "value": 0.8571428571428571,
+          "n": 7,
+          "wilson_95": null
+        },
+        "temporal_state_correct": {
+          "value": 0.5,
+          "n": 2
+        },
+        "knowledge_visibility_violation": {
+          "value": 0.0,
+          "n": 2
+        },
+        "perspective_answerability_error": {
+          "value": null,
+          "n": 0
+        }
+      },
+      "unavailable": {
+        "questions": 2,
+        "predictions": 2,
+        "evidence_submissions": 1,
+        "visible_citation_violations": 1,
+        "lexical_review_candidates": 0,
+        "answer_exact": {
+          "value": 0.5,
+          "n": 2,
+          "wilson_95": null
+        },
+        "token_f1": {
+          "value": 0.5,
+          "n": 2
+        },
+        "answerability_correct": {
+          "value": 0.5,
+          "n": 2,
+          "wilson_95": null
+        },
+        "abstention_correct": {
+          "value": 0.5,
+          "n": 2
+        },
+        "evidence_precision": {
+          "value": 0.0,
+          "n": 1
+        },
+        "evidence_recall": {
+          "value": null,
+          "n": 0
+        },
+        "evidence_f1": {
+          "value": null,
+          "n": 0
+        },
+        "complete_required_evidence": {
+          "value": null,
+          "n": 0,
+          "wilson_95": null
+        },
+        "temporal_state_correct": {
+          "value": null,
+          "n": 0
+        },
+        "knowledge_visibility_violation": {
+          "value": 1.0,
+          "n": 1
+        },
+        "perspective_answerability_error": {
+          "value": 1.0,
+          "n": 1
+        }
+      }
+    },
+    "scenario_id": {
+      "ex_friends": {
+        "questions": 12,
+        "predictions": 12,
+        "evidence_submissions": 8,
+        "visible_citation_violations": 1,
+        "lexical_review_candidates": 0,
+        "answer_exact": {
+          "value": 0.8333333333333334,
+          "n": 12,
+          "wilson_95": [
+            0.5519691377470266,
+            0.9530348578161463
+          ]
+        },
+        "token_f1": {
+          "value": 0.8333333333333334,
+          "n": 12
+        },
+        "answerability_correct": {
+          "value": 0.9166666666666666,
+          "n": 12,
+          "wilson_95": [
+            0.646120088858883,
+            0.9851349055950829
+          ]
+        },
+        "abstention_correct": {
+          "value": 0.5,
+          "n": 2
+        },
+        "evidence_precision": {
+          "value": 0.875,
+          "n": 8
+        },
+        "evidence_recall": {
+          "value": 0.9285714285714286,
+          "n": 7
+        },
+        "evidence_f1": {
+          "value": 0.9523809523809524,
+          "n": 7
+        },
+        "complete_required_evidence": {
+          "value": 0.8571428571428571,
+          "n": 7,
+          "wilson_95": null
+        },
+        "temporal_state_correct": {
+          "value": 0.5,
+          "n": 2
+        },
+        "knowledge_visibility_violation": {
+          "value": 0.3333333333333333,
+          "n": 3
+        },
+        "perspective_answerability_error": {
+          "value": 1.0,
+          "n": 1
+        }
+      }
+    }
+  },
+  "questions": [
+    {
+      "question_id": "ex_q_owner_before",
+      "scenario_id": "ex_friends",
+      "category": "factual_recall",
+      "difficulty": "easy",
+      "reasoning_depth": 1,
+      "distance_turns": 8,
+      "distance_group": "0–49",
+      "perspective": null,
+      "prediction_available": true,
+      "evidence_available": false,
+      "answerable": true,
+      "answer_exact": true,
+      "token_f1": 1.0,
+      "answerability_correct": true,
+      "abstention_correct": null,
+      "evidence_precision": null,
+      "evidence_recall": null,
+      "evidence_f1": null,
+      "complete_required_evidence": null,
+      "temporal_state_correct": null,
+      "knowledge_visibility_violation": null,
+      "perspective_answerability_error": null,
+      "invalid_evidence_ids": [],
+      "future_evidence_ids": [],
+      "inaccessible_evidence_ids": [],
+      "flag_for_semantic_review": false
+    },
+    {
+      "question_id": "ex_q_workshop",
+      "scenario_id": "ex_friends",
+      "category": "factual_recall",
+      "difficulty": "easy",
+      "reasoning_depth": 1,
+      "distance_turns": 16,
+      "distance_group": "0–49",
+      "perspective": null,
+      "prediction_available": true,
+      "evidence_available": true,
+      "answerable": true,
+      "answer_exact": true,
+      "token_f1": 1.0,
+      "answerability_correct": true,
+      "abstention_correct": null,
+      "evidence_precision": 1.0,
+      "evidence_recall": 1.0,
+      "evidence_f1": 1.0,
+      "complete_required_evidence": true,
+      "temporal_state_correct": null,
+      "knowledge_visibility_violation": null,
+      "perspective_answerability_error": null,
+      "invalid_evidence_ids": [],
+      "future_evidence_ids": [],
+      "inaccessible_evidence_ids": [],
+      "flag_for_semantic_review": false
+    },
+    {
+      "question_id": "ex_q_before_date",
+      "scenario_id": "ex_friends",
+      "category": "temporal_state",
+      "difficulty": "easy",
+      "reasoning_depth": 1,
+      "distance_turns": 5,
+      "distance_group": "0–49",
+      "perspective": null,
+      "prediction_available": true,
+      "evidence_available": false,
+      "answerable": true,
+      "answer_exact": true,
+      "token_f1": 1.0,
+      "answerability_correct": true,
+      "abstention_correct": null,
+      "evidence_precision": null,
+      "evidence_recall": null,
+      "evidence_f1": null,
+      "complete_required_evidence": null,
+      "temporal_state_correct": true,
+      "knowledge_visibility_violation": null,
+      "perspective_answerability_error": null,
+      "invalid_evidence_ids": [],
+      "future_evidence_ids": [],
+      "inaccessible_evidence_ids": [],
+      "flag_for_semantic_review": false
+    },
+    {
+      "question_id": "ex_q_current_date",
+      "scenario_id": "ex_friends",
+      "category": "correction_contradiction",
+      "difficulty": "medium",
+      "reasoning_depth": 1,
+      "distance_turns": 19,
+      "distance_group": "0–49",
+      "perspective": null,
+      "prediction_available": true,
+      "evidence_available": true,
+      "answerable": true,
+      "answer_exact": false,
+      "token_f1": 0.0,
+      "answerability_correct": true,
+      "abstention_correct": null,
+      "evidence_precision": 1.0,
+      "evidence_recall": 1.0,
+      "evidence_f1": 1.0,
+      "complete_required_evidence": true,
+      "temporal_state_correct": false,
+      "knowledge_visibility_violation": null,
+      "perspective_answerability_error": null,
+      "invalid_evidence_ids": [],
+      "future_evidence_ids": [],
+      "inaccessible_evidence_ids": [],
+      "flag_for_semantic_review": false
+    },
+    {
+      "question_id": "ex_q_owner_now",
+      "scenario_id": "ex_friends",
+      "category": "subject_object_omission",
+      "difficulty": "medium",
+      "reasoning_depth": 1,
+      "distance_turns": 5,
+      "distance_group": "0–49",
+      "perspective": null,
+      "prediction_available": true,
+      "evidence_available": true,
+      "answerable": true,
+      "answer_exact": true,
+      "token_f1": 1.0,
+      "answerability_correct": true,
+      "abstention_correct": null,
+      "evidence_precision": 1.0,
+      "evidence_recall": 1.0,
+      "evidence_f1": 1.0,
+      "complete_required_evidence": true,
+      "temporal_state_correct": null,
+      "knowledge_visibility_violation": null,
+      "perspective_answerability_error": null,
+      "invalid_evidence_ids": [],
+      "future_evidence_ids": [],
+      "inaccessible_evidence_ids": [],
+      "flag_for_semantic_review": false
+    },
+    {
+      "question_id": "ex_q_early_private",
+      "scenario_id": "ex_friends",
+      "category": "character_knowledge",
+      "difficulty": "hard",
+      "reasoning_depth": 0,
+      "distance_turns": null,
+      "distance_group": "unavailable",
+      "perspective": "ex_jun",
+      "prediction_available": true,
+      "evidence_available": true,
+      "answerable": false,
+      "answer_exact": false,
+      "token_f1": 0.0,
+      "answerability_correct": false,
+      "abstention_correct": false,
+      "evidence_precision": 0.0,
+      "evidence_recall": null,
+      "evidence_f1": null,
+      "complete_required_evidence": null,
+      "temporal_state_correct": null,
+      "knowledge_visibility_violation": true,
+      "perspective_answerability_error": true,
+      "invalid_evidence_ids": [],
+      "future_evidence_ids": [],
+      "inaccessible_evidence_ids": [
+        "ex_friends_m00009"
+      ],
+      "flag_for_semantic_review": false
+    },
+    {
+      "question_id": "ex_q_early_known",
+      "scenario_id": "ex_friends",
+      "category": "reference_resolution",
+      "difficulty": "medium",
+      "reasoning_depth": 1,
+      "distance_turns": 11,
+      "distance_group": "0–49",
+      "perspective": "ex_yeji",
+      "prediction_available": true,
+      "evidence_available": true,
+      "answerable": true,
+      "answer_exact": true,
+      "token_f1": 1.0,
+      "answerability_correct": true,
+      "abstention_correct": null,
+      "evidence_precision": 1.0,
+      "evidence_recall": 1.0,
+      "evidence_f1": 1.0,
+      "complete_required_evidence": true,
+      "temporal_state_correct": null,
+      "knowledge_visibility_violation": false,
+      "perspective_answerability_error": null,
+      "invalid_evidence_ids": [],
+      "future_evidence_ids": [],
+      "inaccessible_evidence_ids": [],
+      "flag_for_semantic_review": false
+    },
+    {
+      "question_id": "ex_q_late_known",
+      "scenario_id": "ex_friends",
+      "category": "character_knowledge",
+      "difficulty": "medium",
+      "reasoning_depth": 1,
+      "distance_turns": 7,
+      "distance_group": "0–49",
+      "perspective": "ex_jun",
+      "prediction_available": true,
+      "evidence_available": true,
+      "answerable": true,
+      "answer_exact": true,
+      "token_f1": 1.0,
+      "answerability_correct": true,
+      "abstention_correct": null,
+      "evidence_precision": 1.0,
+      "evidence_recall": 1.0,
+      "evidence_f1": 1.0,
+      "complete_required_evidence": true,
+      "temporal_state_correct": null,
+      "knowledge_visibility_violation": false,
+      "perspective_answerability_error": null,
+      "invalid_evidence_ids": [],
+      "future_evidence_ids": [],
+      "inaccessible_evidence_ids": [],
+      "flag_for_semantic_review": false
+    },
+    {
+      "question_id": "ex_q_pair_before",
+      "scenario_id": "ex_friends",
+      "category": "relationship_evolution",
+      "difficulty": "medium",
+      "reasoning_depth": 1,
+      "distance_turns": 3,
+      "distance_group": "0–49",
+      "perspective": null,
+      "prediction_available": true,
+      "evidence_available": false,
+      "answerable": true,
+      "answer_exact": true,
+      "token_f1": 1.0,
+      "answerability_correct": true,
+      "abstention_correct": null,
+      "evidence_precision": null,
+      "evidence_recall": null,
+      "evidence_f1": null,
+      "complete_required_evidence": null,
+      "temporal_state_correct": null,
+      "knowledge_visibility_violation": null,
+      "perspective_answerability_error": null,
+      "invalid_evidence_ids": [],
+      "future_evidence_ids": [],
+      "inaccessible_evidence_ids": [],
+      "flag_for_semantic_review": false
+    },
+    {
+      "question_id": "ex_q_pair_after",
+      "scenario_id": "ex_friends",
+      "category": "relationship_evolution",
+      "difficulty": "medium",
+      "reasoning_depth": 1,
+      "distance_turns": 3,
+      "distance_group": "0–49",
+      "perspective": null,
+      "prediction_available": true,
+      "evidence_available": true,
+      "answerable": true,
+      "answer_exact": true,
+      "token_f1": 1.0,
+      "answerability_correct": true,
+      "abstention_correct": null,
+      "evidence_precision": 1.0,
+      "evidence_recall": 1.0,
+      "evidence_f1": 1.0,
+      "complete_required_evidence": true,
+      "temporal_state_correct": null,
+      "knowledge_visibility_violation": null,
+      "perspective_answerability_error": null,
+      "invalid_evidence_ids": [],
+      "future_evidence_ids": [],
+      "inaccessible_evidence_ids": [],
+      "flag_for_semantic_review": false
+    },
+    {
+      "question_id": "ex_q_chain",
+      "scenario_id": "ex_friends",
+      "category": "multi_hop",
+      "difficulty": "hard",
+      "reasoning_depth": 2,
+      "distance_turns": 26,
+      "distance_group": "0–49",
+      "perspective": null,
+      "prediction_available": true,
+      "evidence_available": true,
+      "answerable": true,
+      "answer_exact": true,
+      "token_f1": 1.0,
+      "answerability_correct": true,
+      "abstention_correct": null,
+      "evidence_precision": 1.0,
+      "evidence_recall": 0.5,
+      "evidence_f1": 0.6666666666666666,
+      "complete_required_evidence": false,
+      "temporal_state_correct": null,
+      "knowledge_visibility_violation": null,
+      "perspective_answerability_error": null,
+      "invalid_evidence_ids": [],
+      "future_evidence_ids": [],
+      "inaccessible_evidence_ids": [],
+      "flag_for_semantic_review": false
+    },
+    {
+      "question_id": "ex_q_donor",
+      "scenario_id": "ex_friends",
+      "category": "unknown",
+      "difficulty": "medium",
+      "reasoning_depth": 0,
+      "distance_turns": null,
+      "distance_group": "unavailable",
+      "perspective": null,
+      "prediction_available": true,
+      "evidence_available": false,
+      "answerable": false,
+      "answer_exact": true,
+      "token_f1": 1.0,
+      "answerability_correct": true,
+      "abstention_correct": true,
+      "evidence_precision": null,
+      "evidence_recall": null,
+      "evidence_f1": null,
+      "complete_required_evidence": null,
+      "temporal_state_correct": null,
+      "knowledge_visibility_violation": null,
+      "perspective_answerability_error": null,
+      "invalid_evidence_ids": [],
+      "future_evidence_ids": [],
+      "inaccessible_evidence_ids": [],
+      "flag_for_semantic_review": false
+    }
+  ],
+  "track_counts": {
+    "answer_only": 4,
+    "answer_plus_evidence": 8,
+    "character_knowledge": 3
+  }
+}
