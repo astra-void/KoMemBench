@@ -1,5 +1,7 @@
 # Phase 0 and 1 implementation report
 
+This report records the Phase 1 checkout. See the Phase 2 report for the current workflow, forecast, and authorization checkpoint. [Phase 2 report](PHASE2_REPORT.md)
+
 ## Delivered
 
 KoMemBench is a locally initialized, installable Python package. It includes deterministic world replay, versioned facts, speaker-specific knowledge, structured Korean scene generation with review-gated Batch scheduling, durable budget reservations and reconciliation, public and private JSONL artifacts, split auditing, and system-neutral evaluation with JSON and Markdown reports.

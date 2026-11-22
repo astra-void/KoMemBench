@@ -37,6 +37,7 @@ Use `komembench view --dataset datasets/examples --question-id ex_q_early_privat
 - [Generation and pilot](docs/generation.md) covers staged Batch generation, independent review, and release preparation.
 - [Budget](docs/budget.md) covers reservations, explicit authorization, and recovery.
 - [Dataset card](docs/dataset-card.md) covers composition, limitations, and licensing.
-- [Implementation report](docs/IMPLEMENTATION_REPORT.md) records delivered files and verification.
+- [Phase 2 pilot report](docs/PHASE2_REPORT.md) records verification, the first-wave checkpoint, and the scale-up decision.
+- [Korean review guide](docs/REVIEW_GUIDE_KO.md) describes scene and question review.
 
 Run the offline test suite and static checks with `uv run pytest -q`, `uv run ruff check .`, `uv run ruff format --check .`, and `uv run mypy`. The code is licensed under Apache-2.0. CC BY 4.0 is proposed for reviewed dataset releases.

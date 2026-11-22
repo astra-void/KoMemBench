@@ -1,6 +1,6 @@
 # API budget and recovery
 
-KoMemBench’s project cap is $30.00 USD. Initialize the single checkout-local ledger only when setting up live generation. An optional smaller ceiling can allocate a pilot-specific limit. Inspect it at any time with `komembench budget show`.
+KoMemBench’s project cap is $30.00 USD, with $2.00 allocated to the pilot by default. Initialize the single checkout-local ledger when setting up live generation. Inspect it after initialization with `komembench budget show`.
 
 ```bash
 uv run komembench budget init
@@ -27,3 +27,9 @@ The ledger records model, request and batch IDs, prompt version, input and outpu
 `komembench resume` lists local Batch IDs and their state. For a recorded provider ID, use `status --batch LOCAL_ID --live` and then `retrieve --batch LOCAL_ID --live` once ended. Retrieval saves usage and reconciles in the same journal update. Inspect the saved record with `reconcile --batch LOCAL_ID`.
 
 If a POST times out before its provider ID is known, the reservation remains pending and a second POST is blocked. Find the matching batch in the same Anthropic workspace, wait for it to end, and run `resume --batch LOCAL_ID --live --recover-provider-id PROVIDER_ID`. Recovery matches every result to the original request IDs before accepting the provider ID. If no matching provider batch can be verified, the reservation stays committed pending account-level reconciliation. SDK POST retries are disabled. A failed or human-rejected scene can be retried with a new authorization after its first attempt has been reconciled. [Anthropic Batch processing](https://platform.claude.com/docs/en/build-with-claude/batch-processing)
+
+## Phase 2 pilot cap and definitive rejection
+
+The checkout ledger separately tracks a $2.00 pilot allocation inside the project cap. It includes requests submitted with `--pilot` and built-in `pilot_` scenarios submitted explicitly. Pending reservations and reconciled charges count toward the pilot and project ceilings. The authoritative ledger rechecks both ceilings under its lock before each POST. A change to the pilot cap requires explicit owner approval and the `SET PILOT …` phrase from `budget set-pilot --pilot-ceiling AMOUNT` in an interactive terminal.
+
+The pilot explicitly uses global routing because workspace defaults may differ. The estimated token reserve includes an input margin and the full requested output cap. It remains a local accounting estimate. A definitive Batch POST rejection records a terminal rejected entry and releases the commitment. An ambiguous connection error, timeout, unexpected response, or server error keeps the reservation until a matching provider batch is recovered and reconciled. The SDK performs zero automatic retries. The result journal retains downloaded provider rows and parsed usage privately. A result download interrupted before all rows are verified can be repeated without submitting any new generation. Anthropic keeps Batch results for 29 days after creation. [Data residency](https://platform.claude.com/docs/en/manage-claude/data-residency) · [Batch result retrieval](https://platform.claude.com/docs/en/build-with-claude/batch-processing)

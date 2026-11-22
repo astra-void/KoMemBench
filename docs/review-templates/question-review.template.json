@@ -1,0 +1,33 @@
+{
+  "artifact_hash": null,
+  "reviewer": null,
+  "notes": null,
+  "approved_question_ids": [],
+  "primary": {
+    "reviewer": null,
+    "reviewed_at": null,
+    "observations": {
+      "replace_with_question_id": {
+        "answerable": null,
+        "answer": null,
+        "evidence_supported": null,
+        "evidence_message_ids": [],
+        "checks": {
+          "dialogue_only": null,
+          "cited_evidence_sufficient": null,
+          "cutoff_correct": null,
+          "no_hidden_world_dependency": null,
+          "variants_consistent": null,
+          "no_unexpected_later_change": null
+        },
+        "notes": null
+      }
+    }
+  },
+  "independent": {
+    "reviewer": null,
+    "reviewed_at": null,
+    "observations": {}
+  },
+  "adjudication": null
+}

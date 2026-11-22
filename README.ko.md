@@ -30,4 +30,4 @@ uv run komembench report --input results/example-evaluation.json
 
 `uv run komembench view --dataset datasets/examples --question-id ex_q_early_private`로 해당 문항의 평가 시점과 인물에게 공개된 발화를 확인할 수 있습니다.
 
-[연구 방법](docs/methodology.md), [평가 규약](docs/evaluation.md), [생성 및 파일럿 계획](docs/generation.md), [예산과 복구](docs/budget.md), [데이터셋 카드](docs/dataset-card.md), [구현 결과](docs/IMPLEMENTATION_REPORT.md)를 참고하세요.
+[연구 방법](docs/methodology.md), [평가 규약](docs/evaluation.md), [생성 및 파일럿 계획](docs/generation.md), [예산과 복구](docs/budget.md), [데이터셋 카드](docs/dataset-card.md), [한국어 검토 안내](docs/REVIEW_GUIDE_KO.md), [2단계 결과](docs/PHASE2_REPORT.md)를 참고하세요.

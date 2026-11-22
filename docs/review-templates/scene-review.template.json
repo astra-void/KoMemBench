@@ -1,0 +1,24 @@
+{
+  "draft_hash": null,
+  "reviewer": null,
+  "reviewed_at": null,
+  "decision": null,
+  "notes": null,
+  "ratings": {
+    "korean_naturalness": null,
+    "character_voice": null,
+    "contextual_coherence": null,
+    "event_realization": null,
+    "evidence_clarity": null,
+    "speech_level": null
+  },
+  "defects": {
+    "critical_contradictions": null,
+    "missing_mandatory_events": null,
+    "incorrect_knowledge_disclosure": null,
+    "answer_contamination": null,
+    "unexplained_state_transitions": null,
+    "inadequate_evidence": null
+  },
+  "evidence": {}
+}
