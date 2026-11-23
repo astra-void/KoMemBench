@@ -39,6 +39,13 @@ CORRECTION = re.compile(
 REFERENCE = re.compile(
     r"(?:^|\s)(?:그거|그게|그걸|거기|저거|저기|이거|이게|여기|그쪽|걔|쟤|그분|그 사람|그 애)"
 )
+POLITE = re.compile(r"(?:요|니다|니까|세요|죠|십시오)[.?!~ㅠㅜㅋㅎ\s]*$")
+ADDRESS = re.compile(r"님|선배|형|누나|언니|오빠|쌤|이모|삼촌|씨(?:\s|$|[,?!])")
+EMOTIVE = re.compile(r"ㅋㅋ|ㅎㅎ|ㅠㅠ|ㅜㅜ|헐|헉|ㄷㄷ")
+# Evaluator-facing exposition: a character summarizing facts for an imagined reader.
+EXPOSITION = re.compile(
+    r"정리하자면|요약하자면|다시 정리하면|기억해\s?둬|참고로 다시 말하면|정답은"
+)
 REFERENCE_CATEGORIES = {"reference_resolution", "subject_object_omission", "alias_honorific"}
 CORRECTION_CATEGORIES = {"correction_contradiction", "temporal_state"}
 DIFFICULTY_ORDER = {"easy": 0, "medium": 1, "hard": 2}
@@ -97,6 +104,15 @@ def dialogue_diagnostics(conversation: Conversation) -> dict[str, Any]:
     ]
     sessions = 1 + sum(gap >= 1 for gap in gaps)
     size = len(texts) or 1
+    polite_by_speaker: dict[str, list[bool]] = {}
+    for message in conversation.messages:
+        polite_by_speaker.setdefault(message.speaker_id, []).append(
+            bool(POLITE.search(message.text.strip()))
+        )
+    # A speaker who switches register by addressee sits between the two extremes.
+    switching = sum(
+        0.1 <= sum(levels) / len(levels) <= 0.9 for levels in polite_by_speaker.values()
+    )
     return {
         "scenario_id": conversation.scenario_id,
         "messages": len(texts),
@@ -111,7 +127,42 @@ def dialogue_diagnostics(conversation: Conversation) -> dict[str, Any]:
         "top_openings": [{"token": t, "count": c} for t, c in top_openings],
         "speaker_balance_entropy": round(entropy(speakers), 4),
         "explicit_correction_marker_rate": round(corrections / size, 4),
+        "polite_ending_rate": round(sum(bool(POLITE.search(t.strip())) for t in texts) / size, 4),
+        "register_switching_speakers": switching,
+        "address_term_rate": round(sum(bool(ADDRESS.search(t)) for t in texts) / size, 4),
+        "reference_form_rate": round(sum(bool(REFERENCE.search(t)) for t in texts) / size, 4),
+        "emotive_marker_rate": round(sum(bool(EMOTIVE.search(t)) for t in texts) / size, 4),
+        "short_turn_rate": round(sum(len(text_signature(t)) <= 6 for t in texts) / size, 4),
+        "exposition_marker_rate": round(sum(bool(EXPOSITION.search(t)) for t in texts) / size, 4),
     }
+
+
+SUMMARY_KEYS = (
+    "mean_message_chars",
+    "distinct_1",
+    "distinct_2",
+    "exact_repeat_rate",
+    "near_repeat_rate",
+    "top_opening_share",
+    "polite_ending_rate",
+    "address_term_rate",
+    "reference_form_rate",
+    "emotive_marker_rate",
+    "short_turn_rate",
+    "exposition_marker_rate",
+)
+
+
+def dialogue_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Message-weighted means, so releases of different sizes compare directly."""
+    total = sum(r["messages"] for r in rows) or 1
+    summary: dict[str, Any] = {
+        key: round(sum(r[key] * r["messages"] for r in rows) / total, 4) for key in SUMMARY_KEYS
+    }
+    summary["conversations"] = len(rows)
+    summary["messages"] = sum(r["messages"] for r in rows)
+    summary["register_switching_speakers"] = sum(r["register_switching_speakers"] for r in rows)
+    return summary
 
 
 def question_diagnostics(
@@ -270,6 +321,7 @@ def audit_quality(
         "quality_version": QUALITY_VERSION,
         "thresholds": THRESHOLDS,
         "dialogue": dialogue,
+        "dialogue_summary": dialogue_summary(dialogue),
         "cross_scenario": cross_scenario(data),
         "contains_hidden_labels": annotations is not None,
     }

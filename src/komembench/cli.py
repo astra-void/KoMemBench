@@ -74,6 +74,16 @@ from komembench.generation.production import (
     production_scope,
     run_production,
 )
+from komembench.generation.production_v02 import (
+    V02_DIRECTORY,
+    V02_MAX_CAP,
+    V02Approval,
+    check_v02_budget,
+    preview_v02,
+    run_v02,
+    v02_entries,
+    v02_scope,
+)
 from komembench.generation.prompts import HAIKU, SONNET, GenerationConfig, allocate
 from komembench.generation.question_review import QuestionReview, question_packet
 from komembench.generation.scene_review import active_draft, packet, review_path, revise
@@ -171,8 +181,84 @@ def safe_live(operation: Any, label: str) -> Any:
         raise BudgetError(f"{label} failed ({outcome}); local state remains recoverable") from exc
 
 
+def run_v02_command(args: argparse.Namespace, ledger: Ledger) -> int:
+    """Preview, authorize once, and resume the Sonnet-only v0.2 expansion."""
+    if (args.target_messages or 20000, args.target_questions or 500) != (20000, 500):
+        raise BudgetError("the KoMemBench v0.2 manifest targets 20000 messages and 500 questions")
+    root = repository()
+    worlds, threads, scope_hash = v02_scope(root)
+    directory = ledger.directory / V02_DIRECTORY
+    approval_path = directory / "authorization.json"
+    data = ledger.read()
+    approval = None
+    if approval_path.exists():
+        approval = V02Approval.model_validate_json(approval_path.read_bytes())
+        if approval.scope_hash != scope_hash:
+            raise BudgetError("recorded v0.2 authorization does not match the current scope")
+    elif v02_entries(data):
+        raise BudgetError("the original v0.2 authorization must be restored before resuming")
+    preview = preview_v02(worlds, threads, data, scope_hash)
+    if not args.allow_paid:
+        display(preview)
+        return 0
+    if args.prices_checked != date.today():
+        raise BudgetError("v0.2 production requires the current --prices-checked date")
+    if approval is None:
+        cap = args.cap
+        remaining = ABSOLUTE_CAP - data.actual - data.pending
+        if cap is None or not ZERO < cap <= min(V02_MAX_CAP, remaining):
+            raise BudgetError(
+                f"pass --cap at most {min(V02_MAX_CAP, remaining)} USD for the v0.2 authorization"
+            )
+        if not sys.stdin.isatty():
+            raise BudgetError("v0.2 production requires one interactive owner authorization")
+        display(preview)
+        phrase = f"PAY V02 {scope_hash[:16]} UP TO {cap}"
+        if input(f"Type {phrase} to authorize the complete v0.2 run: ").strip() != phrase:
+            raise BudgetError("the v0.2 run was not authorized")
+        approval = V02Approval(
+            scope_hash=scope_hash,
+            cap_usd=cap,
+            approved_at=datetime.now().astimezone(),
+            prices_checked=args.prices_checked.isoformat(),
+        )
+        with ledger.lock():
+            check_v02_budget(ledger.read(), approval)
+            if not approval_path.exists():
+                write_json(approval_path, approval)
+                for world in worlds:
+                    write_json(
+                        directory / "world-plans" / f"{world.plan.blueprint.scenario_id}.json",
+                        world.plan,
+                    )
+    check_v02_budget(data, approval)
+    transport = client()
+    safe_live(partial(transport.check_model, SONNET, 8262, "between_tools"), "Sonnet metadata")
+    accepted, status = safe_live(
+        partial(
+            run_v02,
+            ledger,
+            transport,
+            directory,
+            threads,
+            approval,
+            progress=lambda row: print(json.dumps(row, ensure_ascii=False), flush=True),
+        ),
+        "v0.2 generation",
+    )
+    from komembench.generation.production_v02_export import export_v02
+
+    summary = export_v02(root, ledger, worlds, accepted, status)
+    display(summary)
+    return 0 if summary["status"] == "auto_validated_complete" else 2
+
+
 def generation_command(args: argparse.Namespace, ledger: Ledger) -> int:
+    if args.command == "run-production" and args.version == "v0.2":
+        return run_v02_command(args, ledger)
     if args.command == "run-production":
+        args.target_messages = args.target_messages or 10000
+        args.target_questions = args.target_questions or 200
         if (args.target_messages, args.target_questions) != (10000, 200):
             raise BudgetError(
                 "the KoMemBench v0.1 manifest targets 10000 messages and 200 questions"
@@ -1158,12 +1244,16 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--allow-paid", action="store_true")
     run.add_argument("--prices-checked", type=date.fromisoformat)
     production = commands.add_parser(
-        "run-production", help="generate or resume the private v0.1 dataset"
+        "run-production", help="preview, generate or resume a versioned production dataset"
     )
-    production.add_argument("--target-messages", type=int, default=10000)
-    production.add_argument("--target-questions", type=int, default=200)
+    production.add_argument("--version", choices=["v0.1", "v0.2"], default="v0.1")
+    production.add_argument("--target-messages", type=int)
+    production.add_argument("--target-questions", type=int)
     production.add_argument("--allow-paid", action="store_true")
     production.add_argument("--prices-checked", type=date.fromisoformat)
+    production.add_argument(
+        "--cap", type=Decimal, help="v0.2 only: USD authorization, entered once by the owner"
+    )
     quality = commands.add_parser(
         "pilot-quality", help="report measured outcomes and release gates"
     )

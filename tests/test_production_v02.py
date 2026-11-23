@@ -1,0 +1,279 @@
+"""Offline regression for the Sonnet-only v0.2 plan, guarded run, and cumulative export."""
+
+import json
+from collections import Counter
+from datetime import UTC, datetime
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+from fixtures.v02_mock import MockV02Batch
+
+from komembench.generation.batch import ProductionAssessment
+from komembench.generation.budget import BudgetError, Ledger
+from komembench.generation.production_v02 import (
+    V02_DIRECTORY,
+    V02_MAX_CAP,
+    V02Approval,
+    build_v02_request,
+    judge,
+    preview_v02,
+    run_v02,
+    v02_scope,
+)
+from komembench.generation.prompts import (
+    PRODUCTION_V02_ASSESSMENT_PROMPT,
+    PRODUCTION_V02_PROMPT,
+    SONNET,
+)
+from komembench.models import Split
+from komembench.planning.production import production_plans
+from komembench.planning.v02 import BUCKETS
+from komembench.planning.v02_worlds import webtoon
+from komembench.planning.world import plan_blueprint
+from komembench.validation.dataset import load_dataset
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(scope="module")
+def scope():
+    return v02_scope(ROOT)
+
+
+def approval(cap: str = "19.5") -> V02Approval:
+    return V02Approval(
+        scope_hash="test",
+        cap_usd=Decimal(cap),
+        approved_at=datetime.now(UTC),
+        prices_checked="2026-11-23",
+    )
+
+
+def test_v02_plan_adds_ten_independent_scenarios(scope):
+    worlds, threads, _ = scope
+    blueprints = [w.plan.blueprint for w in worlds]
+    assert len(worlds) == 10
+    assert sum(s.target_messages for b in blueprints for s in b.scenes) == 10_000
+    assert Counter(b.split for b in blueprints) == {Split.DEV: 3, Split.TEST: 7}
+    assert len({b.scenario_id for b in blueprints}) == 10
+    # Thread plans cover the world scenes exactly and in the same order of time.
+    assert sorted(s.id for t in threads for s in t.blueprint.scenes) == sorted(
+        s.id for b in blueprints for s in b.scenes
+    )
+    v01_names = {
+        e.name for p in production_plans()[0] for e in p.blueprint.entities if e.kind == "person"
+    }
+    v01_names |= {
+        e.name
+        for path in sorted((ROOT / "generation" / "blueprints").glob("pilot-*.yaml"))
+        for e in plan_blueprint(path, 42).blueprint.entities
+        if e.kind == "person"
+    }
+    v01_names |= {
+        s.name
+        for c in load_dataset(ROOT / "datasets" / "examples", include_gold=False).conversations
+        for s in c.speakers
+    }
+    names = [e.name for b in blueprints for e in b.entities if e.kind == "person"]
+    assert len(names) == len(set(names)) and not v01_names & set(names)
+
+
+def test_v02_questions_cover_every_skill_without_cross_split_reuse(scope):
+    worlds, _, _ = scope
+    buckets = Counter(m.bucket for w in worlds for m in w.meta.values())
+    total = sum(buckets.values())
+    assert total >= 380 and set(buckets) == set(BUCKETS)
+    assert all(count / total >= 0.1 for count in buckets.values())
+    for world in worlds:
+        for meta in world.meta.values():
+            if meta.bucket == "multi_hop":
+                assert meta.planned_hops >= 2
+    texts = {
+        split: {q.text for w in worlds if w.spec.split == split for q in w.plan.blueprint.questions}
+        for split in (Split.DEV, Split.TEST)
+    }
+    assert not texts[Split.DEV] & texts[Split.TEST]
+    # Private planning labels never appear in the question text a model sees.
+    for world in worlds:
+        for question in world.plan.blueprint.questions:
+            assert world.meta[question.id].bucket not in question.text
+
+
+def test_v02_requests_are_sonnet_only_and_versioned(scope):
+    _, threads, _ = scope
+    request = build_v02_request(threads[0], 0, None, 1, [])
+    scene = threads[0].blueprint.scenes[0]
+    schema = request.params["output_config"]["format"]["schema"]
+    assert request.model == SONNET and request.prompt_version == PRODUCTION_V02_PROMPT
+    assert len(schema["properties"]["messages"]["required"]) == scene.target_messages
+    assert "previous_scenes" in request.params["messages"][0]["content"]
+    assert request == build_v02_request(threads[0], 0, None, 1, [])
+
+
+def test_v02_preview_estimates_with_retry_overhead(tmp_path, scope):
+    worlds, threads, scope_hash = scope
+    ledger = Ledger(tmp_path)
+    ledger.initialize()
+    preview = preview_v02(worlds, threads, ledger.read(), scope_hash)
+    first = Decimal(preview["first_pass_generation_usd"]) + Decimal(
+        preview["first_pass_assessment_usd"]
+    )
+    assert preview["sonnet_share_of_new_generation"] == 1.0
+    assert first < Decimal(preview["expected_usd_at_measured_retry_rate"])
+    assert Decimal(preview["expected_usd_at_measured_retry_rate"]) < Decimal(
+        preview["pessimistic_usd"]
+    )
+    assert Decimal(preview["worst_case_commitment_usd"]) == V02_MAX_CAP
+
+
+def test_judge_rejects_critical_or_unnatural_scenes_and_routes_borderline_to_review():
+    base = {"critical_issues": [], "observations": [], "verdict": "pass"}
+    clean = ProductionAssessment(
+        **base, korean_naturalness=4, speech_levels_consistent=True, benchmark_exposition=False
+    )
+    assert judge(clean) == ("accepted", [])
+    stiff = clean.model_copy(update={"korean_naturalness": 2})
+    assert judge(stiff)[0] == "rejected"
+    exposition = clean.model_copy(update={"benchmark_exposition": True})
+    assert judge(exposition)[0] == "rejected"
+    borderline = clean.model_copy(update={"korean_naturalness": 3})
+    assert judge(borderline) == ("review", ["naturalness 3/5"])
+    drift = clean.model_copy(update={"speech_levels_consistent": False})
+    assert judge(drift)[0] == "review"
+    # v0.1 assessments keep their original serialization.
+    legacy = ProductionAssessment(**base, korean_naturalness=4)
+    assert "benchmark_exposition" not in legacy.model_dump(mode="json")
+
+
+def test_v02_run_retries_rejected_scenes_and_resumes_without_new_requests(tmp_path):
+    world = webtoon()
+    threads = world.threads
+    first = threads[0].blueprint.scenes[0].id
+    ledger = Ledger(tmp_path)
+    ledger.initialize()
+    calls = Counter()
+
+    def assess(request):
+        calls[request.scene_id] += 1
+        body = {
+            "critical_issues": [],
+            "observations": [],
+            "korean_naturalness": 4,
+            "verdict": "pass",
+            "speech_levels_consistent": True,
+            "benchmark_exposition": False,
+        }
+        if request.scene_id == f"{first}_qa" and calls[request.scene_id] == 1:
+            body.update(verdict="critical", critical_issues=["turn 3 changes the deadline"])
+        if request.scene_id.endswith("_s4_qa"):
+            body["korean_naturalness"] = 3
+        return body
+
+    provider = MockV02Batch(ledger, threads, assess=assess)
+    directory = tmp_path / V02_DIRECTORY
+    accepted, status = run_v02(
+        ledger, provider, directory, threads, approval(), progress=lambda _: None
+    )
+    assert len(accepted) == len(status) == 15
+    scenes = [r for r in provider.posted if r.prompt_version == PRODUCTION_V02_PROMPT]
+    assert {r.model for r in provider.posted} == {SONNET}
+    retried = [r for r in scenes if r.scene_id == first]
+    assert [r.attempt for r in retried] == [1, 2]
+    assert "turn 3 changes the deadline" in retried[1].params["messages"][0]["content"]
+    assert status[first].status == "accepted" and len(status[first].attempts) == 2
+    assert any(s.status == "review" for s in accepted.values())
+    assert all(
+        r.prompt_version in {PRODUCTION_V02_PROMPT, PRODUCTION_V02_ASSESSMENT_PROMPT}
+        for r in provider.posted
+    )
+    checkpoint = json.loads((directory / "checkpoint.json").read_text())
+    assert checkpoint["new_messages_accepted"] == 600
+    before, count = ledger.read(), len(provider.posted)
+    assert run_v02(ledger, provider, directory, threads, approval(), progress=lambda _: None) == (
+        accepted,
+        status,
+    )
+    assert len(provider.posted) == count and ledger.read() == before
+
+
+def test_v02_run_stops_at_the_authorized_cap(tmp_path):
+    threads = webtoon().threads
+    ledger = Ledger(tmp_path)
+    ledger.initialize()
+    provider = MockV02Batch(ledger, threads)
+    with pytest.raises(BudgetError):
+        run_v02(
+            ledger,
+            provider,
+            tmp_path / V02_DIRECTORY,
+            threads,
+            approval("0.01"),
+            progress=lambda _: None,
+        )
+    assert provider.posted == []
+
+
+def test_v02_approval_cannot_exceed_the_code_ceiling():
+    with pytest.raises(ValueError):
+        approval(str(V02_MAX_CAP + Decimal("0.01")))
+
+
+@pytest.mark.skipif(
+    not (ROOT / "datasets" / "dev" / "private" / "identities.jsonl").exists(),
+    reason="the local v0.1 release is not present",
+)
+def test_v02_export_keeps_v01_and_withholds_unsupported_questions(tmp_path):
+    from komembench.generation.production_v02_export import export_v02
+
+    world = webtoon()
+    ledger = Ledger(tmp_path)
+    ledger.initialize()
+    dropped = world.threads[1].blueprint.scenes[1].id
+
+    provider = MockV02Batch(
+        ledger,
+        world.threads,
+        # The model never realizes one scene's events, so it is retried and then rejected.
+        drop_event=lambda request: request.scene_id == dropped,
+    )
+    accepted, status = run_v02(
+        ledger,
+        provider,
+        tmp_path / V02_DIRECTORY,
+        world.threads,
+        approval(),
+        progress=lambda _: None,
+    )
+    assert status[dropped].status == "rejected" and len(status[dropped].attempts) == 5
+    summary = export_v02(ROOT, ledger, [world], accepted, status, release=tmp_path / "release")
+    assert summary["status"] == "blocked_partial"
+    assert summary["incomplete_scenarios"]
+    assert summary["provenance_counts"]["human_certified_questions"] == 0
+
+    clean = Ledger(tmp_path / "clean")
+    clean.initialize()
+    provider = MockV02Batch(clean, world.threads)
+    accepted, status = run_v02(
+        clean,
+        provider,
+        clean.directory / V02_DIRECTORY,
+        world.threads,
+        approval(),
+        progress=lambda _: None,
+    )
+    summary = export_v02(ROOT, clean, [world], accepted, status, release=tmp_path / "release")
+    counts = summary["provenance_counts"]
+    assert counts["v01_preserved_messages"] == 10_000 and counts["v01_preserved_questions"] == 184
+    assert counts["v02_generated_messages"] == 600
+    assert counts["v02_auto_validated_questions"] + counts["v02_withheld_questions"] == len(
+        world.meta
+    )
+    partial = clean.directory / V02_DIRECTORY / "partial"
+    public = (partial / "test" / "questions.jsonl").read_text(encoding="utf-8")
+    assert "canonical_answer" not in public and "bucket" not in public
+    assert "[웹툰 '달빛 세탁소' 제작팀]" in public
+    manifest = json.loads((partial / "MANIFEST.json").read_text(encoding="utf-8"))
+    assert not any("private" in path for path in manifest["files"])
+    queue = (clean.directory / V02_DIRECTORY / "private" / "review-queue.jsonl").read_text()
+    assert queue.count('"human_review":"required"') == len(world.meta)

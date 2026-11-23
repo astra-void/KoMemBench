@@ -18,6 +18,20 @@ The dry run writes five private payload previews and a forecast. Each later wave
 
 The prompt requests natural Korean conversation and uses structured JSON output at low effort. Both pilot models explicitly request global inference. Sonnet 5.5 uses `thinking.type=between_tools`. Haiku 5.5 uses `thinking.type=disabled`. Local validation enforces the exact number of turns, audience, event ordering, and required tags. Reviewers verify meaning, chronology, Korean, and evidence in the actual dialogue. [Anthropic Batch API](https://platform.claude.com/docs/en/api/messages/batches/create) · [Thinking](https://platform.claude.com/docs/en/build-with-claude/thinking) · [Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) · [Data residency](https://platform.claude.com/docs/en/manage-claude/data-residency)
 
+## Generate the KoMemBench v0.2 expansion
+
+`komembench run-production --version v0.2` previews the Sonnet-only expansion: ten new scenarios, 10,000 messages and 407 candidate questions. It shows the expected cost, the pessimistic cost and the worst-case commitment, and makes no network call.
+
+The paid run is started by the owner in an interactive terminal:
+
+```bash
+uv run komembench run-production --version v0.2 --allow-paid --prices-checked "$(date +%F)" --cap 19.50
+```
+
+`--cap` may not exceed $19.50 or the remaining project budget. The owner types the displayed phrase once. The authorization and the state are kept separately in `.komembench/production-v02/`, so the v0.1 journal is never touched.
+
+The run reuses the ledger, Batch transport, retry chain and checkpoint. It assesses every scene with Sonnet and routes each scene to accept, review or reject; a rejected scene is regenerated at most five times. On completion it exports the cumulative release with question QA, a manifest and a human review queue. [v0.2 plan, cost and execution](V02_PLAN.md)
+
 ## Execute the exploratory pilot
 
 After checking official rates and obtaining one explicit approval for the fixed 300-message pilot, initialize the ledger if needed and run `uv run komembench run-pilot --allow-paid --prices-checked "$(date +%F)"` in an interactive terminal. Confirm the displayed pilot phrase. The runner uses the checkout ledger, the $2 pilot maximum and the project ceiling. Each wave awaits both results, records usage and validates both scenes before proceeding. It resumes known Batch IDs and halts on an uncertain submission, unresolved result or failed validation. Paid retries require separate authorization.

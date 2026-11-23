@@ -17,6 +17,8 @@ datasets/dev/*
 datasets/test/*
 !datasets/dev/README.md
 !datasets/test/README.md
+datasets/v0.2/*
+!datasets/v0.2/README.md
 results/*
 !results/example-submission.jsonl
 !results/example-evaluation.json

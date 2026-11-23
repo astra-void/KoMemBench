@@ -23,7 +23,7 @@ from komembench.generation.pricing import (
     Rates,
     forecast,
 )
-from komembench.generation.prompts import PRODUCTION_ASSESSMENT_PROMPT, Request
+from komembench.generation.prompts import ASSESSMENT_PROMPTS, Request
 from komembench.io import digest, write_json
 from komembench.models import Record, Text
 
@@ -414,7 +414,7 @@ def retrieve(
         assessments = {
             item.request.custom_id
             for item in entry.items
-            if item.request.prompt_version == PRODUCTION_ASSESSMENT_PROMPT
+            if item.request.prompt_version in ASSESSMENT_PROMPTS
         }
         counted_requests = {
             item.request.custom_id

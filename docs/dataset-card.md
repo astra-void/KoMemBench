@@ -10,6 +10,18 @@
 | Intended uses | Evaluation of long-range conversational memory systems using neutral JSONL |
 | Data origin | Scripted example and hosted dialogue generated from curated fictional blueprints |
 
+**v0.2 (implemented, not yet generated).**
+
+| Attribute | v0.2 |
+|---|---|
+| Dev | 7 scenarios and 5,250 messages: the v0.1 Dev, unchanged, plus 3 new worlds |
+| Test | 13 scenarios and 14,750 messages: the v0.1 Test, unchanged, plus 7 new worlds |
+| Questions | The 184 v0.1 questions, unchanged, plus the auto-validated subset of 407 new candidates |
+| Model | Claude Sonnet 5.5 for all new dialogue and for automated assessment |
+| Certification | v0.2 questions are auto-validated only. None is human-certified until review |
+
+[Plan and execution](V02_PLAN.md)
+
 The example was authored for this repository and checked against its deterministic world. It has no independent human certification. It is sized for smoke testing. Example scores are from an intentionally mixed demonstration submission and do not establish benchmark difficulty or model performance.
 
 The v0.1 dialogue audit reviewed 200 candidates and excluded 16. The retained references remain provisional and await independent human adjudication. Dev can be used for controlled benchmarking and adapter development. Test references are held privately. Generated scenarios share patterns in their event plans, and the family and kitchen dialogues contain repeated wording. Results should be interpreted alongside the category coverage and evidence distances.

@@ -94,6 +94,11 @@ class ProductionAssessment(Record):
     observations: list[Text]
     korean_naturalness: int = Field(ge=1, le=5)
     verdict: Literal["pass", "critical"] | None = None
+    # v0.2 assessments add two explicit realism checks; v0.1 records omit them.
+    speech_levels_consistent: bool | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    benchmark_exposition: bool | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class Result(Record):

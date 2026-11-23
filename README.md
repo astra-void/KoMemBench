@@ -54,6 +54,7 @@ v0.1 references are provisional, and no score is independently certified. Every 
 - [Generation and pilot](docs/generation.md) covers staged Batch generation, independent review, and release preparation.
 - [Budget](docs/budget.md) covers reservations, explicit authorization, and recovery.
 - [Dataset card](docs/dataset-card.md) covers composition, limitations, and licensing.
+- [v0.2 plan](docs/V02_PLAN.md) covers the Sonnet-only expansion to 20 scenarios and 20,000 messages, its cost, and how to run it.
 - [Phase 2 pilot report](docs/PHASE2_REPORT.md) records verification, the first-wave checkpoint, and the scale-up decision.
 - [Korean review guide](docs/REVIEW_GUIDE_KO.md) describes scene and question review.
 
