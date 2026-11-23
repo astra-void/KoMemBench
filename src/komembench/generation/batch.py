@@ -72,8 +72,12 @@ class AnthropicTransport:
             batch = self.client.messages.batches.create(requests=cast(list[Request], requests))
         except APIStatusError as exc:
             if exc.status_code in {400, 401, 403, 404, 413, 422, 429}:
+                body = exc.body if isinstance(exc.body, dict) else {}
+                error = body.get("error")
+                reason = error.get("message") if isinstance(error, dict) else None
+                detail = f": {reason}" if isinstance(reason, str) and reason else ""
                 raise SubmissionRejected(
-                    f"Anthropic rejected the batch (HTTP {exc.status_code})"
+                    f"Anthropic rejected the batch (HTTP {exc.status_code}){detail}"
                 ) from exc
             raise
         return RemoteBatch(batch.id, batch.processing_status)

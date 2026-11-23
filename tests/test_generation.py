@@ -1162,3 +1162,23 @@ def test_cli_checks_pricing_tty_and_exact_pay_before_provider_access(tmp_path, m
     with pytest.raises(BudgetError, match="was not authorized"):
         generation_command(parser().parse_args(args), ledger)
     assert ledger.read().entries == []
+
+
+def test_rejected_submission_reports_the_provider_reason() -> None:
+    httpx = pytest.importorskip("httpx2")
+    anthropic = pytest.importorskip("anthropic")
+
+    from komembench.generation.batch import AnthropicTransport, SubmissionRejected
+
+    reason = "You have reached your specified API usage limits."
+    body = {"type": "error", "error": {"type": "invalid_request_error", "message": reason}}
+    response = httpx.Response(400, request=httpx.Request("POST", "https://example.invalid"))
+
+    class Batches:
+        def create(self, requests: list[dict[str, Any]]) -> None:
+            raise anthropic.BadRequestError("rejected", response=response, body=body)
+
+    transport = AnthropicTransport("test-key")
+    transport.client = type("Client", (), {"messages": type("M", (), {"batches": Batches()})()})()
+    with pytest.raises(SubmissionRejected, match=r"HTTP 400\): You have reached"):
+        transport.create([])
