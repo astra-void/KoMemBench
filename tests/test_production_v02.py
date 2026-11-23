@@ -409,3 +409,41 @@ def test_recovery_adds_attempts_guidance_and_first_person_place_names():
         issues=[],
     )
     assert not [i for i in v02_issues(thread, scene, decision) if "needs" in i]
+
+
+def test_revised_recovery_leaves_text_already_sent_unchanged():
+    from komembench.generation.production_v02 import RECOVERIES, assessor_note, retry_feedback
+
+    recovery = RECOVERIES["v02_startup_retro_s5"]
+    assert recovery.revision is not None
+    first = recovery.revision.from_attempt
+    original = list(recovery.guidance)
+    revised = list(recovery.revision.guidance)
+    for attempt in range(6, first):
+        assert retry_feedback("v02_startup_retro_s5", attempt, [])[: len(original)] == original
+        assert assessor_note("v02_startup_retro_s5", attempt) == recovery.assessor_note == ""
+    assert retry_feedback("v02_startup_retro_s5", first, [])[: len(revised)] == revised
+    assert "critical_issues" in (assessor_note("v02_startup_retro_s5", first) or "")
+    midterm = RECOVERIES["v02_uniproj_midterm_s1"]
+    assert assessor_note("v02_uniproj_midterm_s1", 8) == midterm.assessor_note
+    assert "4월 9일" in (assessor_note("v02_uniproj_midterm_s1", 9) or "")
+
+
+def test_agent_review_applies_only_to_the_reviewed_draft():
+    from komembench.generation.production_v02 import AGENT_REVIEWS, agent_review
+
+    review = AGENT_REVIEWS["v02_startup_retro_s5"]
+    assert agent_review("v02_startup_retro_s5", review.request_id) is review
+    assert agent_review("v02_startup_retro_s5", "kmb_other") is None
+    assert agent_review("v02_webtoon_cover_s0", review.request_id) is None
+
+
+def test_release_reset_keeps_the_tracked_readme(tmp_path):
+    from komembench.generation.production_v02_export import reset_release
+
+    (tmp_path / "dev" / "private").mkdir(parents=True)
+    (tmp_path / "dev" / "questions.jsonl").write_text("{}\n")
+    (tmp_path / "MANIFEST.json").write_text("{}")
+    (tmp_path / "README.md").write_text("# release\n")
+    reset_release(tmp_path)
+    assert [p.name for p in tmp_path.iterdir()] == ["README.md"]

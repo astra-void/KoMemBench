@@ -107,6 +107,18 @@ SELF_REFERENCE = re.compile(r"제가|저는|저도|저한테|제\s|내가|나는
 
 
 @dataclass(frozen=True)
+class Revision:
+    """Guidance revised by a later owner approval; earlier attempts keep the original text.
+
+    Past requests are rebuilt and compared on resume, so text already sent must not change.
+    """
+
+    from_attempt: int
+    guidance: tuple[str, ...]
+    assessor_note: str
+
+
+@dataclass(frozen=True)
 class Recovery:
     """Owner-approved extra attempts for a scene that exhausted the standard attempts.
 
@@ -117,6 +129,13 @@ class Recovery:
     extra_attempts: int
     guidance: tuple[str, ...]
     assessor_note: str
+    revision: Revision | None = None
+
+    def stage(self, attempt: int) -> tuple[tuple[str, ...], str]:
+        """Guidance and assessor note in force for this attempt number."""
+        if self.revision and attempt >= self.revision.from_attempt:
+            return self.revision.guidance, self.revision.assessor_note
+        return self.guidance, self.assessor_note
 
 
 # Approved by the owner on 2026-11-23 after both scenes exhausted five attempts. The plan is
@@ -149,8 +168,7 @@ RECOVERIES: dict[str, Recovery] = {
             "계획 표기 정정: 호칭을 바로잡는 장면을 만들지 않는다. 누구도 누구를 잘못 부르지 않았다. "
             "윤기는 은솔에게 평소처럼 '선배님'이라고 부르며 실험 일정을 묻는다.",
             "가람이 윤기를 '선배님'이라고 부르거나 윤기가 호칭을 거절하는 대사를 넣지 않는다.",
-            "가람이 연구실에 '월·목'에 나온다는 말은 '월·목' 표기 그대로, 다른 사람의 확인 질문에 "
-            "맞장구치며 덧붙인다. "
+            "가람이 월요일과 목요일에 나온다는 말은 다른 사람의 확인 질문에 맞장구치며 덧붙인다. "
             "그 밖의 날짜나 요일을 새로 정하지 않는다.",
         ),
         "계획의 연출 지시 중 '상대가 잘못 알고 있던 부분을 바로잡으면서 나온다'는 호칭 사건에는 맞지 않는 "
@@ -193,7 +211,7 @@ RECOVERIES: dict[str, Recovery] = {
         "연구실 메신저방으로 쓴 대화가 맞다. 매체가 개인 메시지가 아니라는 점은 문제로 보지 않는다.",
     ),
     "v02_uniproj_midterm_s1": Recovery(
-        3,
+        5,
         (
             "계획 표기 정정: 매체는 도서관 세미나실 대면 회의다. 서진은 메시지를 나눠 보내는 대신 "
             "말을 몇 번 끊어 하다가 그중 한 번에 중간발표를 4월 15일 수요일로 확정한다.",
@@ -204,6 +222,23 @@ RECOVERIES: dict[str, Recovery] = {
         ),
         "계획의 연출 지시 '메시지를 몇 번 나눠 보내다가'는 대면 장면에 맞지 않는 계획 오류다. "
         "대면 대화에서 말을 끊어 하다가 확정하면 계획된 연출을 실현한 것이다.",
+        Revision(
+            9,
+            (
+                "계획 표기 정정: 매체는 도서관 세미나실 대면 회의다. 서진은 메시지를 나눠 보내는 대신 "
+                "말을 몇 번 끊어 하다가 그중 한 번에 중간발표를 4월 15일 수요일로 확정한다.",
+                "날짜 정리: 이 장면은 4월 8일 수요일 점심이다. 지난번에 정한 '수요일 밤 모형 작업'은 오늘 밤 "
+                "(4월 8일) 일이고 바꾸지 않는다. 세미나실 예약은 내일인 4월 9일 목요일 저녁 6시부터 9시까지 "
+                "발표 준비 모임이다. 중간발표는 다음 주 4월 15일 수요일이다.",
+                "모형 작업이나 모임 날짜를 옮기거나 새로 정하지 않는다. '다음 주 목요일'처럼 발표 뒤 날짜로 "
+                "읽힐 말을 쓰지 않는다.",
+                "지후는 서진의 부탁을 받고 세미나실을 목요일 저녁 6시부터 9시까지 예약했다고 알린다. "
+                "부탁보다 먼저 예약해 둔 것처럼 말하지 않는다.",
+            ),
+            "계획의 연출 지시 '메시지를 몇 번 나눠 보내다가'는 대면 장면에 맞지 않는 계획 오류다. "
+            "대면 대화에서 말을 끊어 하다가 확정하면 계획된 연출을 실현한 것이다. 이 장면은 4월 8일 "
+            "수요일이며, 앞서 정한 수요일 밤 모형 작업은 오늘 밤, 세미나실 예약 목요일은 내일 4월 9일이다.",
+        ),
     ),
     "v02_oldfriends_people_s3": Recovery(
         3,
@@ -216,7 +251,7 @@ RECOVERIES: dict[str, Recovery] = {
         "",
     ),
     "v02_startup_retro_s5": Recovery(
-        3,
+        5,
         (
             "팀 채널 #mobile은 다섯 명이 모두 보는 공개 채널이다. 세린은 이 채널에서 모든 사람에게 해요체만 "
             "쓰고 반말 단편('그건 동의.' 같은 말)을 섞지 않는다. 민혁과의 반말은 둘만 있을 때뿐이다.",
@@ -225,6 +260,18 @@ RECOVERIES: dict[str, Recovery] = {
             "민혁과 도영은 해요체를 쓴다. 회고 문서 익명 댓글의 작성자는 추측만 하고 확정하지 않는다.",
         ),
         "",
+        Revision(
+            9,
+            (
+                "팀 채널 #mobile은 다섯 명이 모두 보는 공개 채널이다. 세린은 이 채널에서 모든 사람에게 해요체만 "
+                "쓰고 반말 단편('그건 동의.' 같은 말)을 섞지 않는다. 민혁과의 반말은 둘만 있을 때뿐이다.",
+                "나래와 유찬은 서로에게 직접 하는 말에서만 반말을 쓴다. 나래가 팀 전체에 하는 말은 존댓말이고, "
+                "유찬이 다른 사람에게 하는 말은 해요체다.",
+                "민혁과 도영은 해요체를 쓴다. 회고 문서 익명 댓글의 작성자는 추측만 하고 확정하지 않는다.",
+            ),
+            "critical_issues에는 확정된 사실, 청중, 말투 규칙을 실제로 어긴 부분만 적는다. 검토해 보니 "
+            "위반이 아닌 항목이나 참고 메모는 적지 않는다. 위반이 없으면 critical_issues는 빈 목록이다.",
+        ),
     ),
     "v02_uniproj_casual_s3": Recovery(
         3,
@@ -240,6 +287,38 @@ RECOVERIES: dict[str, Recovery] = {
 }
 
 
+@dataclass(frozen=True)
+class AgentReview:
+    """An owner-delegated review of one exact draft whose automated assessment misfired.
+
+    It is not human certification: the scene keeps "review" status, so it stays in the
+    human review queue, and it applies only while that draft passes every local check.
+    """
+
+    request_id: str
+    reviewer: str
+    findings: str
+
+
+# The owner asked the agent to review this draft after it used all ten approved attempts:
+# every "critical issue" the assessor listed retracted itself ("...consistent with the fact").
+AGENT_REVIEWS: dict[str, AgentReview] = {
+    "v02_startup_retro_s5": AgentReview(
+        "kmb_a3e84dec6b8397637a6abd408d5a2f0af1b1ddbfac980ca7ed",
+        "Claude Opus 5.5, delegated by the owner on 2026-11-24",
+        "No violation found. 유찬 and 나래 use banmal only with each other (t05/t06, t15/t16), "
+        "matching the current fact; 나래 uses jondaetmal to the team (t10); 세린, 민혁 and 도영 "
+        "keep haeyo in the public channel; the anonymous commenter stays unconfirmed. Minor: t11 "
+        "ends 유찬's haeyo turn to everyone with banmal aimed at 나래.",
+    ),
+}
+
+
+def agent_review(scene_id: str, request_id: str) -> AgentReview | None:
+    review = AGENT_REVIEWS.get(scene_id)
+    return review if review and review.request_id == request_id else None
+
+
 def attempt_limit(scene_id: str) -> int:
     recovery = RECOVERIES.get(scene_id)
     return MAX_SCENE_ATTEMPTS + (recovery.extra_attempts if recovery else 0)
@@ -249,13 +328,13 @@ def retry_feedback(scene_id: str, attempt: int, problems: list[str]) -> list[str
     feedback = request_feedback(problems)
     recovery = RECOVERIES.get(scene_id)
     if recovery and attempt > MAX_SCENE_ATTEMPTS:
-        return [*recovery.guidance, *feedback]
+        return [*recovery.stage(attempt)[0], *feedback]
     return feedback
 
 
 def assessor_note(scene_id: str, attempt: int) -> str | None:
     recovery = RECOVERIES.get(scene_id)
-    return recovery.assessor_note if recovery and attempt > MAX_SCENE_ATTEMPTS else None
+    return recovery.stage(attempt)[1] if recovery and attempt > MAX_SCENE_ATTEMPTS else None
 
 
 def term_forms(term: str, speaker: str | None) -> list[str]:
@@ -585,6 +664,7 @@ def collect_v02_work(
                 raise BudgetError(f"{scene.id}: v0.2 request does not match the plan and context")
             decision = local_decision(directory, thread, scene, item)
             problems = v02_issues(thread, scene, decision)
+            local_problems = list(problems)
             assessment = None
             assessment_item = None
             verdict, reasons = "accepted", list[str]()
@@ -637,6 +717,10 @@ def collect_v02_work(
                     verdict, reasons = judge(assessment)
                     if verdict == "rejected":
                         problems.extend(reasons)
+            review = agent_review(scene.id, item.request.custom_id)
+            if problems and review and not local_problems and assessment is not None:
+                problems, verdict = [], "review"
+                reasons = [f"agent review ({review.reviewer}): {review.findings}"]
             if problems:
                 if item.request.attempt >= attempt_limit(scene.id):
                     record.status = "rejected"

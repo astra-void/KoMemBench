@@ -20,6 +20,7 @@ from pydantic import Field
 from komembench.generation.budget import Ledger
 from komembench.generation.production import LocalDecision
 from komembench.generation.production_v02 import (
+    AGENT_REVIEWS,
     CONFIG,
     RECOVERIES,
     V02_DIRECTORY,
@@ -61,6 +62,20 @@ from komembench.validation.dataset import (
     validate_splits,
 )
 from komembench.validation.quality import dialogue_diagnostics, dialogue_summary
+
+
+def reset_release(out: Path) -> None:
+    """Empty a release directory but keep its tracked README."""
+    if not out.exists():
+        return
+    for child in out.iterdir():
+        if child.name == "README.md":
+            continue
+        if child.is_dir():
+            shutil.rmtree(child)
+        else:
+            child.unlink()
+
 
 V01_TEST_REFERENCES = Path(
     "production-v01/validation-audit/reviewed/test/provisional-references.jsonl"
@@ -408,8 +423,7 @@ def export_v02(
     out = release or root / "datasets" / "v0.2"
     if not final:
         out = state / "partial"
-    if out.exists():
-        shutil.rmtree(out)
+    reset_release(out)
     for split, dataset in split_data.items():
         write_jsonl(out / split.value / "conversations.jsonl", dataset.conversations)
         write_jsonl(out / split.value / "questions.jsonl", dataset.questions)
@@ -517,9 +531,29 @@ def export_v02(
                 "extra_attempts": r.extra_attempts,
                 "guidance": list(r.guidance),
                 "assessor_note": r.assessor_note,
+                "revision": (
+                    {
+                        "from_attempt": r.revision.from_attempt,
+                        "guidance": list(r.revision.guidance),
+                        "assessor_note": r.revision.assessor_note,
+                    }
+                    if r.revision
+                    else None
+                ),
+                "attempts": len(status[scene_id].attempts) if scene_id in status else 0,
                 "final_status": status[scene_id].status if scene_id in status else None,
             }
             for scene_id, r in RECOVERIES.items()
+        },
+        "agent_reviews": {
+            scene_id: {
+                "request_id": r.request_id,
+                "reviewer": r.reviewer,
+                "findings": r.findings,
+                "human_certified": False,
+                "final_status": status[scene_id].status if scene_id in status else None,
+            }
+            for scene_id, r in AGENT_REVIEWS.items()
         },
         "local_validation_failures": dict(local_failures.most_common(15)),
         "dataset_review_flags": flags,
