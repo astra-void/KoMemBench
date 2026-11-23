@@ -21,6 +21,7 @@ from komembench.generation.budget import Ledger
 from komembench.generation.production import LocalDecision
 from komembench.generation.production_v02 import (
     CONFIG,
+    RECOVERIES,
     V02_DIRECTORY,
     AcceptedV02Scene,
     SceneStatus,
@@ -511,6 +512,15 @@ def export_v02(
         "incomplete_scenarios": incomplete,
         "machine_naturalness_median": median(naturalness) if naturalness else None,
         "scenes_flagged_for_review": sum(s.status == "review" for s in accepted.values()),
+        "targeted_recoveries": {
+            scene_id: {
+                "extra_attempts": r.extra_attempts,
+                "guidance": list(r.guidance),
+                "assessor_note": r.assessor_note,
+                "final_status": status[scene_id].status if scene_id in status else None,
+            }
+            for scene_id, r in RECOVERIES.items()
+        },
         "local_validation_failures": dict(local_failures.most_common(15)),
         "dataset_review_flags": flags,
         "dialogue_quality": {

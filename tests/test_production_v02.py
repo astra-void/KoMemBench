@@ -277,3 +277,135 @@ def test_v02_export_keeps_v01_and_withholds_unsupported_questions(tmp_path):
     assert not any("private" in path for path in manifest["files"])
     queue = (clean.directory / V02_DIRECTORY / "private" / "review-queue.jsonl").read_text()
     assert queue.count('"human_review":"required"') == len(world.meta)
+
+
+def test_self_named_evidence_term_is_met_by_first_person_speech():
+    from komembench.generation.production import LocalDecision
+    from komembench.generation.production_v02 import v02_issues
+    from komembench.planning.v02_worlds import startup
+    from komembench.validation.alignment import Draft
+
+    thread = next(t for t in startup().threads if t.blueprint.scenes[0].id.endswith("card_s0"))
+    scene = thread.blueprint.scenes[0]
+    event = next(e for e in scene.events if e.id.endswith("holder_item5"))
+
+    def decision(text):
+        messages = [
+            {
+                "speaker_id": event.actor,
+                "text": text,
+                "audience": event.audience,
+                "event_ids": [event.id],
+            }
+        ]
+        for i in range(1, scene.target_messages):
+            speaker = scene.participants[i % len(scene.participants)]
+            messages.append(
+                {
+                    "speaker_id": speaker,
+                    "text": f"네 알겠어요 {i}",
+                    "audience": scene.participants,
+                    "event_ids": [],
+                }
+            )
+        draft = Draft.model_validate({"messages": messages})
+        return LocalDecision(
+            source_hash=None,
+            draft=draft,
+            initial_validation=None,
+            validation=None,
+            issues=["stale"],
+        )
+
+    assert not v02_issues(thread, scene, decision("팀 법인카드는 제가 들고 있을게요."))
+    assert v02_issues(thread, scene, decision("팀 법인카드는 그냥 서랍에 둘게요."))
+
+
+def test_inconsistent_assessments_lead_to_regeneration_not_acceptance(tmp_path):
+    threads = webtoon().threads[:1]
+    first = threads[0].blueprint.scenes[0].id
+    ledger = Ledger(tmp_path)
+    ledger.initialize()
+    calls = Counter()
+
+    def assess(request):
+        calls[request.scene_id] += 1
+        body = {
+            "critical_issues": [],
+            "observations": [],
+            "korean_naturalness": 4,
+            "verdict": "pass",
+            "speech_levels_consistent": True,
+            "benchmark_exposition": False,
+        }
+        scene_attempts = sum(
+            r.scene_id == first and r.prompt_version == PRODUCTION_V02_PROMPT
+            for r in provider.posted
+        )
+        if request.scene_id == f"{first}_qa" and scene_attempts == 1:
+            body["critical_issues"] = ["turn 4 contradicts the agreed deadline"]
+        return body
+
+    provider = MockV02Batch(ledger, threads, assess=assess)
+    accepted, status = run_v02(
+        ledger, provider, tmp_path / V02_DIRECTORY, threads, approval(), progress=lambda _: None
+    )
+    scenes = [r for r in provider.posted if r.scene_id == first]
+    assert [r.attempt for r in scenes] == [1, 2]
+    assert "turn 4 contradicts" in scenes[1].params["messages"][0]["content"]
+    assert calls[f"{first}_qa"] == 4 and status[first].status == "accepted"
+    assert len(accepted) == len(threads[0].blueprint.scenes)
+
+
+def test_recovery_adds_attempts_guidance_and_first_person_place_names():
+    from komembench.generation.production import LocalDecision
+    from komembench.generation.production_v02 import (
+        MAX_SCENE_ATTEMPTS,
+        RECOVERIES,
+        assessor_note,
+        attempt_limit,
+        retry_feedback,
+        v02_issues,
+    )
+    from komembench.planning.v02_worlds import oldfriends
+    from komembench.validation.alignment import Draft
+
+    scene_id = "v02_oldfriends_things_s1"
+    assert attempt_limit(scene_id) == MAX_SCENE_ATTEMPTS + 3
+    assert attempt_limit("v02_webtoon_cover_s0") == MAX_SCENE_ATTEMPTS
+    assert retry_feedback(scene_id, 5, ["x"]) == ["x"]
+    assert retry_feedback(scene_id, 6, ["x"])[: len(RECOVERIES[scene_id].guidance)] == list(
+        RECOVERIES[scene_id].guidance
+    )
+    assert assessor_note(scene_id, 5) is None and assessor_note(scene_id, 6)
+
+    thread = next(
+        t for t in oldfriends().threads if any(s.id == scene_id for s in t.blueprint.scenes)
+    )
+    scene = next(s for s in thread.blueprint.scenes if s.id == scene_id)
+    messages = [
+        {"speaker_id": e.actor, "text": text, "audience": e.audience, "event_ids": [e.id]}
+        for e, text in zip(
+            scene.events,
+            ["필름 카메라는 우리 회사 1층 무인함에 넣어 둘게.", "나 부산에서 흰색 레이 샀다!"],
+            strict=True,
+        )
+    ]
+    for i in range(len(messages), scene.target_messages):
+        speaker = scene.participants[i % 2]
+        messages.append(
+            {
+                "speaker_id": speaker,
+                "text": f"응 그래 {i}",
+                "audience": scene.participants,
+                "event_ids": [],
+            }
+        )
+    decision = LocalDecision(
+        source_hash=None,
+        draft=Draft.model_validate({"messages": messages}),
+        initial_validation=None,
+        validation=None,
+        issues=[],
+    )
+    assert not [i for i in v02_issues(thread, scene, decision) if "needs" in i]
