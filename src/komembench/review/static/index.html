@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KoMemBench · Gold 검토</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#question">문항으로 건너뛰기</a>
+  <header class="topbar">
+    <div><strong>KoMemBench</strong><span>Gold 검토</span></div>
+    <p class="privacy">이 컴퓨터에서만 열리는 비공개 검토</p>
+  </header>
+  <div class="layout">
+    <aside aria-label="검토 목록">
+      <form id="identity-form" action="/api/queue" method="get">
+        <label for="reviewer">검토자 이름 또는 별명 <span>(필수)</span></label>
+        <div class="identity-row"><input id="reviewer" name="reviewer" required maxlength="80" autocomplete="nickname" aria-describedby="identity-help"><button type="submit">시작 / 이어하기</button></div>
+        <small id="identity-help">같은 이름으로 접속하면 이전 기록을 이어 봅니다.</small>
+      </form>
+      <p id="progress-text">검토 기록을 불러오는 중입니다.</p>
+      <progress id="progress" value="0" max="184" aria-label="검토 진행률"></progress>
+      <form id="queue-form" action="/api/queue" method="get">
+        <label for="mode">볼 문항</label>
+        <select id="mode" name="mode">
+          <option value="pending">아직 결정하지 않은 문항</option>
+          <option value="attention">거절 · 잘 모르겠음 · 판단 불일치</option>
+          <option value="all">전체 문항 · 기록 수정</option>
+          <option value="sample">자동 통과 문항에서 무작위 표본</option>
+        </select>
+        <div id="sampling" hidden>
+          <label for="sample-size">뽑을 문항 수</label><input type="number" id="sample-size" name="size" min="1" max="184" value="10">
+          <label for="seed">추첨 번호 (같으면 같은 표본)</label><input type="number" id="seed" name="seed" value="42" min="0" max="2147483647">
+        </div>
+        <button type="submit" class="queue-submit">목록 적용</button>
+      </form>
+      <p class="hint" id="queue-description">오류·불일치·복잡한 문항부터 보여 드립니다.</p>
+      <nav id="queue" aria-label="문항 선택"></nav>
+      <button id="export-summary" type="button">공유용 진행 요약 저장</button>
+      <small>요약에는 정답·근거·메모·검토자 이름이 들어가지 않습니다.</small>
+    </aside>
+    <main id="main">
+      <div id="status" role="status"></div>
+      <div id="error" role="alert" hidden></div>
+      <details class="guide" open>
+        <summary>처음이라면 이렇게 검토하세요</summary>
+        <p>질문과 제안 답을 읽고, 아래 대사가 그 답을 뒷받침하는지 보세요. 헷갈리면 앞뒤 문맥을 펼쳐 보세요.</p>
+        <p><strong>승인</strong>: 답과 근거가 맞아요. <strong>거절</strong>: 틀렸거나 근거가 부족해요. <strong>잘 모르겠음</strong>: 다른 사람의 확인이 필요해요.</p>
+        <p>자동 점검은 검토를 돕는 규칙 검사입니다. 자동 통과도 사람의 승인이 아닙니다. 이 화면의 결정은 소유자 검토 기록이며, 공개 Gold 인증에는 기존의 독립적인 두 사람 검토가 별도로 필요합니다.</p>
+      </details>
+      <article id="review" hidden>
+        <div class="question-meta"><span id="split"></span><span id="position"></span><span id="risk-label"></span></div>
+        <h1 id="question" tabindex="-1"></h1>
+        <p class="scope" id="scope"></p>
+        <p id="risk-reasons" class="hint"></p>
+        <section class="answer-section" aria-labelledby="answer-heading">
+          <h2 id="answer-heading">제안 Gold 답안 <span>아직 사람의 확정 전</span></h2>
+          <p id="answer" class="answer"></p>
+          <p id="variants" class="hint"></p>
+          <p id="explanation"></p>
+          <p id="reading-tip" class="reading-tip"></p>
+        </section>
+        <section aria-labelledby="evidence-heading">
+          <h2 id="evidence-heading">답의 근거가 되는 대화</h2>
+          <p class="hint">원문 그대로 표시합니다. 발화 번호는 전체 대화에서의 순서입니다.</p>
+          <div id="evidence" class="messages"></div>
+          <details id="context-details"><summary>근거의 앞뒤 문맥 보기</summary><p class="hint">각 근거 앞뒤 3개 발화 범위입니다. 기준 시점 뒤의 말과 이 인물이 듣지 못한 말은 제외합니다. 번호가 건너뛰어도 정상입니다.</p><div id="context" class="messages"></div></details>
+          <details id="dialogue-details"><summary id="dialogue-summary">허용 대화 전체 보기</summary>
+            <label for="dialogue-search">대화에서 단어 찾기</label><input id="dialogue-search" name="dialogue-search" type="search" placeholder="예: 우산, 신발장" autocomplete="off">
+            <p id="search-count" class="hint"></p><div id="dialogue" class="messages"></div>
+          </details>
+        </section>
+        <section aria-labelledby="checks-heading">
+          <h2 id="checks-heading">자동 점검 · 사람이 확인할 부분</h2>
+          <p class="hint">새 대화를 만들거나 유료 모델을 호출하지 않습니다. 독립 추출기는 제안 답과 근거를 보지 않고 허용 대화만 읽습니다. 단어·수치 규칙이므로 의미 판단에는 한계가 있습니다.</p>
+          <ul id="checks" class="checks"></ul>
+          <details><summary>독립 추출 결과와 다른 답 후보 보기</summary><p id="blind-answer"></p><div id="alternatives"></div></details>
+        </section>
+        <section class="decision-section" aria-labelledby="decision-heading">
+          <h2 id="decision-heading">검토 결정</h2>
+          <p id="saved-decision"></p><p id="other-reviews" class="hint"></p>
+          <form id="decision-form" action="/api/review" method="post">
+            <label for="notes">메모 <span>(선택)</span></label>
+            <p id="notes-help" class="hint">틀린 부분이나 헷갈린 이유를 편하게 적어 주세요. 메모는 자동 저장되며 결정은 버튼을 눌러야 기록됩니다.</p>
+            <textarea id="notes" name="notes" rows="3" maxlength="4000" aria-describedby="notes-help"></textarea>
+            <div class="decision-actions">
+              <button type="submit" name="decision" value="approve" class="approve">승인 · Approve</button>
+              <button type="submit" name="decision" value="reject" class="reject">거절 · Reject</button>
+              <button type="submit" name="decision" value="unsure">잘 모르겠음 · Unsure</button>
+            </div>
+            <p class="hint">결정 후 다음 문항으로 이동합니다. ‘전체 문항’에서 언제든 결정을 바꿀 수 있으며 이전 기록도 보관됩니다.</p>
+          </form>
+          <button type="button" id="save-notes">메모만 저장하고 머무르기</button>
+        </section>
+      </article>
+      <section id="empty" hidden><h1>이 목록에 문항이 없습니다</h1><p id="empty-help"></p></section>
+      <noscript>이 검토 화면에는 JavaScript가 필요합니다. 브라우저 설정에서 JavaScript를 켠 뒤 새로 고침해 주세요.</noscript>
+    </main>
+  </div>
+</body>
+</html>

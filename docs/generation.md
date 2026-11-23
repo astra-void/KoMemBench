@@ -1,5 +1,11 @@
 # Generation and pilot
 
+## Generate KoMemBench v0.1
+
+`komembench run-production --target-messages 10000 --target-questions 200` shows the fixed v0.1 scope and existing ledger commitments. Obtain explicit production approval before adding `--allow-paid --prices-checked YYYY-MM-DD`. The interactive confirmation covers the full run. A subsequent invocation with the paid flags resumes the same recorded scope and budget.
+
+The runner preserves the two pilot worlds, starts independent story threads in the eight new worlds together, and waits for validation before using a scene as context. It journals the original Batch results, runs structural and automated semantic checks, and retries invalid scenes within the shared ledger. If a retry cannot resolve a scene, its dependent scenes stay blocked. The completed dev and test directories hold provisional conversations and questions. The candidate answers, evidence, audit records, authorization, and checkpoint are kept in `.komembench/production-v01/`.
+
 ```bash
 uv sync --locked --extra anthropic
 uv run komembench generate --pilot --dry-run
@@ -11,6 +17,14 @@ The seed-42 pilot plans 300 messages and 12 questions in two independent fiction
 The dry run writes five private payload previews and a forecast. Each later wave stands in for the still-unavailable preceding dialogue. The live scheduler rebuilds requests from current reviewed continuity. It sends previous world-state facts with character-specific knowledge grants and up to six whole preceding turns within 2,048 UTF-8 bytes. At most one scene per scenario can be ready. A denial, malformed draft, interrupted batch, or unresolved review blocks advancement in that scenario.
 
 The prompt requests natural Korean conversation and uses structured JSON output at low effort. Both pilot models explicitly request global inference. Sonnet 5.5 uses `thinking.type=between_tools`. Haiku 5.5 uses `thinking.type=disabled`. Local validation enforces the exact number of turns, audience, event ordering, and required tags. Reviewers verify meaning, chronology, Korean, and evidence in the actual dialogue. [Anthropic Batch API](https://platform.claude.com/docs/en/api/messages/batches/create) · [Thinking](https://platform.claude.com/docs/en/build-with-claude/thinking) · [Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) · [Data residency](https://platform.claude.com/docs/en/manage-claude/data-residency)
+
+## Execute the exploratory pilot
+
+After checking official rates and obtaining one explicit approval for the fixed 300-message pilot, initialize the ledger if needed and run `uv run komembench run-pilot --allow-paid --prices-checked "$(date +%F)"` in an interactive terminal. Confirm the displayed pilot phrase. The runner uses the checkout ledger, the $2 pilot maximum and the project ceiling. Each wave awaits both results, records usage and validates both scenes before proceeding. It resumes known Batch IDs and halts on an uncertain submission, unresolved result or failed validation. Paid retries require separate authorization.
+
+The pilot records format repairs separately from provider dialogue. A speaker may be added to their own audience and a small count difference may be resolved by splitting or joining untagged text with the same speaker and listeners. Failed checks still block continuation. The private directory `.komembench/pilot-private/` contains wave validations, the assembled pilot, candidate evidence and `review-ko.md` after completion. Record human judgments through the existing review commands before final assembly or release.
+
+Use `komembench preview --pilot --provisional-retry --retry SCENARIO/SCENE` to preview one failed scene in the first blocked exploratory wave. After owner approval for that retry, use `komembench submit` with the same options plus `--retry-reason`, `--allow-paid` and `--prices-checked`. Confirm the displayed batch phrase. Resume with `run-pilot` under its existing authorization. It reconciles the retry if needed, reuses the successful peer scene and continues with the next wave once both scenes pass.
 
 ## Execute one approved wave
 

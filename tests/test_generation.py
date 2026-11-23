@@ -613,6 +613,475 @@ def test_actual_pilot_plans_complete_five_mock_batch_waves(tmp_path):
     assert measured["reviewed_questions"] == 0 and measured["status"] == "NO-GO"
 
 
+@pytest.mark.parametrize("missing_event_wave", [2, None])
+def test_pilot_repairs_message_format_but_blocks_missing_events(tmp_path, missing_event_wave):
+    from komembench.generation.pilot import run_pilot
+    from komembench.generation.scene_review import active_draft
+    from komembench.validation.alignment import Draft, DraftMessage, inspect_scene
+
+    plans = [
+        plan_blueprint(path, 42)
+        for path in sorted((ROOT / "generation/blueprints").glob("pilot-*.yaml"))
+    ]
+    by_id = {plan.blueprint.scenario_id: plan for plan in plans}
+    ledger = Ledger(tmp_path)
+    ledger.initialize()
+
+    class Provider(MockProvider):
+        def create(self, requests):
+            self.batch_id = f"msgbatch_format{self.calls + 1}"
+            remote = super().create(requests)
+            self.rows = []
+            for item in ledger.read().entries[-1].items:
+                plan = by_id[item.request.scenario_id]
+                scene = plan.blueprint.scenes[self.calls - 1]
+                events = scene.events if self.calls != missing_event_wave else []
+                messages = [
+                    DraftMessage(
+                        speaker_id=event.actor,
+                        text=event.summary,
+                        event_ids=[event.id],
+                        audience=[p for p in event.audience if p != event.actor],
+                    )
+                    for event in events
+                ]
+                for i in range(29 - len(messages)):
+                    speaker = scene.participants[i % len(scene.participants)]
+                    messages.append(
+                        DraftMessage(
+                            speaker_id=speaker,
+                            text=f"여기 {i}번째 자리를 봐 주세요. 빈 자리가 맞아요.",
+                            audience=[p for p in scene.participants if p != speaker],
+                            event_ids=[],
+                        )
+                    )
+                self.rows.append(
+                    result_row(item.request, Draft(messages=messages).model_dump_json())
+                )
+            return remote
+
+    provider = Provider(ledger)
+    if missing_event_wave is None:
+        run_pilot(plans, ledger, provider, confirmed=True)
+        private = tmp_path / "pilot-private"
+        assembled = load_dataset(private)
+        assert sum(len(c.messages) for c in assembled.conversations) == 300
+        assert len(assembled.questions) == 12 and assembled.gold is None
+        assert (private / "review-ko.md").is_file()
+    else:
+        with pytest.raises(BudgetError, match="mandatory event missing"):
+            run_pilot(plans, ledger, provider, confirmed=True)
+
+    data = ledger.read()
+    assert provider.calls == len(data.entries) == (missing_event_wave or 5)
+    assert not (tmp_path / "reviews").exists()
+    for item in data.entries[0].items:
+        plan = by_id[item.request.scenario_id]
+        scene = plan.blueprint.scenes[0]
+        assert item.result and item.result.draft and len(item.result.draft.messages) == 29
+        draft = active_draft(tmp_path, item, plan, scene)
+        assert draft and len(draft.messages) == 30 and not inspect_scene(plan, scene, draft).errors
+        with pytest.raises(ValueError, match="independent approval"):
+            collect(plan, data, tmp_path)
+
+
+@pytest.mark.parametrize("historical_retry", [False, True])
+def test_pilot_resumes_wave_two_after_one_targeted_retry(tmp_path, monkeypatch, historical_retry):
+    import json
+    from datetime import date
+
+    from komembench import cli
+    from komembench.generation.pilot import preview_pilot_retry, run_pilot
+    from komembench.generation.prompts import GALLERY_RETRY_PROMPT, PROMPT_VERSION
+    from komembench.generation.scene_review import active_draft
+    from komembench.validation.alignment import Draft, DraftMessage
+
+    plans = [
+        plan_blueprint(path, 42)
+        for path in sorted((ROOT / "generation/blueprints").glob("pilot-*.yaml"))
+    ]
+    by_id = {plan.blueprint.scenario_id: plan for plan in plans}
+    ledger = Ledger(tmp_path)
+    ledger.initialize()
+
+    class Provider(MockProvider):
+        def __init__(self, ledger):
+            super().__init__(ledger)
+            self.posted = []
+            self.polled = []
+
+        def check_model(self, *_):
+            return {}
+
+        def retrieve(self, batch_id):
+            self.polled.append(batch_id)
+            return super().retrieve(batch_id)
+
+        def create(self, requests):
+            self.batch_id = f"msgbatch_resume{self.calls + 1}"
+            remote = super().create(requests)
+            self.rows = []
+            scenes = []
+            for item in ledger.read().entries[-1].items:
+                request = item.request
+                plan = by_id[request.scenario_id]
+                scene = next(s for s in plan.blueprint.scenes if s.id == request.scene_id)
+                scenes.append((scene.id, request.attempt))
+                blocked = scene.id == "gal_walkthrough" and request.attempt == 1
+                opening = scene == plan.blueprint.scenes[0]
+                events = [
+                    event for event in scene.events if not (blocked and event.id == "gal_ev_width")
+                ]
+                messages = [
+                    DraftMessage(
+                        speaker_id=e.actor, text=e.summary, audience=e.audience, event_ids=[e.id]
+                    )
+                    for e in events
+                ]
+                if blocked:
+                    messages.append(
+                        DraftMessage(
+                            speaker_id="gal_bora",
+                            text="네. 저도 다른 데 말 안 할게요.",
+                            audience=["gal_haeon", "gal_bora"],
+                            event_ids=[],
+                        )
+                    )
+                count = 20 if blocked else 29 if opening else 30
+                for i in range(count - len(messages)):
+                    messages.append(
+                        DraftMessage(
+                            speaker_id=scene.participants[i % len(scene.participants)],
+                            text=f"저기 {i}번째 자리를 봐 주세요. 같이 확인할 게 있어요.",
+                            audience=scene.participants,
+                            event_ids=[],
+                        )
+                    )
+                if opening or blocked:
+                    messages = [
+                        m.model_copy(
+                            update={"audience": [p for p in m.audience if p != m.speaker_id]}
+                        )
+                        for m in messages
+                    ]
+                self.rows.append(result_row(request, Draft(messages=messages).model_dump_json()))
+            self.posted.append(scenes)
+            return remote
+
+    provider = Provider(ledger)
+    for _ in range(2):
+        with pytest.raises(
+            BudgetError, match=r"incorrect message count.*gal_ev_width: mandatory event missing"
+        ):
+            run_pilot(plans, ledger, provider, confirmed=True)
+    before = ledger.read()
+    assert provider.calls == 2
+    assert all(entry.settled for entry in before.entries)
+    blocked_report = (
+        tmp_path / "pilot-private" / "wave-02-provisional-validation.json"
+    ).read_bytes()
+    assert {
+        (row["scene_id"], row["provider_message_count"], row["continuation_status"])
+        for row in json.loads(blocked_report)
+    } == {
+        ("gal_walkthrough", 20, "blocked"),
+        ("rad_missing", 30, "provisional"),
+    }
+
+    target = "pilot_gallery/gal_walkthrough"
+    batch = preview_pilot_retry(plans, before, tmp_path, target)
+    assert len(batch.requests) == 1 and batch.requests[0].request.attempt == 2
+    specialized = batch.requests[0].request
+    assert specialized.prompt_version == GALLERY_RETRY_PROMPT
+    monkeypatch.setattr(cli, "plans_for", lambda _: plans)
+    monkeypatch.setattr(cli.sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr("builtins.input", lambda _: "")
+    args = cli.parser().parse_args(
+        [
+            "submit",
+            "--pilot",
+            "--provisional-retry",
+            "--retry",
+            target,
+            "--retry-reason",
+            "missing 82 cm disclosure",
+            "--allow-paid",
+            "--prices-checked",
+            date.today().isoformat(),
+        ]
+    )
+    with pytest.raises(BudgetError, match="not authorized"):
+        cli.generation_command(args, ledger)
+    assert provider.calls == 2 and ledger.read() == before
+
+    if historical_retry:
+        plan = by_id["pilot_gallery"]
+        opening = next(
+            i for i in before.entries[0].items if i.request.scenario_id == "pilot_gallery"
+        )
+        prior = active_draft(tmp_path, opening, plan, plan.blueprint.scenes[0])
+        assert prior is not None
+        legacy = make_request(plan, 1, HAIKU, GenerationConfig(), prior, attempt=2).model_copy(
+            update={"pilot": True}
+        )
+        assert legacy.prompt_version == PROMPT_VERSION and legacy.custom_id != specialized.custom_id
+        authorize(
+            ledger,
+            provider,
+            [legacy],
+            retry_reason="historical retry",
+            expected_previous=batch.expected_previous,
+        )
+    else:
+        monkeypatch.setattr(cli, "client", lambda: provider)
+        monkeypatch.setattr("builtins.input", lambda _: f"PAY {entry_id([specialized])}")
+        assert cli.generation_command(args, ledger) == 0
+    assert provider.posted[2] == [("gal_walkthrough", 2)]
+    assert ledger.read().entries[2].state == "submitted"
+    provider.polled.clear()
+
+    run_pilot(plans, ledger, provider, confirmed=True)
+    after = ledger.read()
+    assert before.entries == after.entries[:2]
+    assert [len(scenes) for scenes in provider.posted] == [2, 2, 1, 2, 2, 2]
+    assert not {entry.provider_id for entry in before.entries} & set(provider.polled)
+    assert (
+        sum(scene == "rad_missing" for batch_scenes in provider.posted for scene, _ in batch_scenes)
+        == 1
+    )
+    assert len({i.request.scene_id for e in after.entries for i in e.items}) == 10
+    assert after.actual > before.actual and after.pending == 0
+    private = tmp_path / "pilot-private"
+    assembled = load_dataset(private)
+    assert sum(len(c.messages) for c in assembled.conversations) == 300
+    assert len(assembled.questions) == 12 and assembled.gold is None
+    assert any(
+        p.read_bytes() == blocked_report
+        for p in (private / "validation-history").glob("wave-02-*.json")
+    )
+    run_pilot(plans, ledger, provider, confirmed=True)
+    assert provider.calls == 6 and ledger.read() == after
+
+
+@pytest.mark.parametrize("defect", [None, "number_missing", "premature_disclosure"])
+@pytest.mark.parametrize(("model", "attempt"), [(HAIKU, 2), (SONNET, 4)])
+def test_gallery_recovery_requires_aligned_private_measurement(tmp_path, defect, model, attempt):
+    from komembench.generation.budget import Entry, Item
+    from komembench.generation.pilot import pilot_request, validate_wave
+    from komembench.generation.pricing import forecast
+    from komembench.generation.prompts import GALLERY_RETRY_PROMPT, PROMPT_VERSION
+    from komembench.validation.alignment import Draft, DraftMessage
+
+    plan = plan_blueprint(ROOT / "generation/blueprints/pilot-workplace.yaml", 42)
+    scene = plan.blueprint.scenes[1]
+    messages = [
+        DraftMessage(speaker_id=e.actor, text=e.summary, audience=e.audience, event_ids=[e.id])
+        for e in scene.events
+    ]
+    for i in range(30 - len(messages)):
+        messages.append(
+            DraftMessage(
+                speaker_id=scene.participants[i % len(scene.participants)],
+                text=f"{i}번 자리는 비워 둘게요.",
+                audience=scene.participants,
+                event_ids=[],
+            )
+        )
+    original = Draft(messages=messages)
+    request = pilot_request(plan, 1, model, original, attempt)
+    assert request.prompt_version == GALLERY_RETRY_PROMPT and "82cm" in request.params["system"]
+    assert request.model == model and request.attempt == attempt
+    before = pilot_request(plan, 1, HAIKU, original, 1)
+    assert before.prompt_version == PROMPT_VERSION and before.context_hash == request.context_hash
+    if defect == "number_missing":
+        messages[0].text = "시설 담당자한테 다시 물어볼게요."
+    elif defect == "premature_disclosure":
+        messages[-1].text = "아까 재 보니 폭이 82cm더라고요."
+
+    rates = DEFAULT_RATES[request.model]
+    item = Item(
+        request=request,
+        rates=rates,
+        forecast=forecast(request, rates),
+        result=decode(result_row(request, Draft(messages=messages).model_dump_json())),
+    )
+    entry = Entry(
+        id=entry_id([request]), provider_id="msgbatch_recovery", state="reconciled", items=[item]
+    )
+    accepted, rows = validate_wave([plan], 1, [(entry, item)], tmp_path)
+    assert bool(accepted) == (defect is None)
+    if defect == "number_missing":
+        assert any("must state 82 cm" in issue for issue in rows[0]["issues"])
+    elif defect == "premature_disclosure":
+        assert any("disclosed to Jaemin" in issue for issue in rows[0]["issues"])
+
+
+@pytest.mark.parametrize("defect", [None, "alias_first_used_by_jaemin", "width_changed"])
+def test_gallery_trial_recovery_preserves_nickname_attribution_and_width(tmp_path, defect):
+    from komembench.generation.budget import Entry, Item
+    from komembench.generation.pilot import pilot_request, validate_wave
+    from komembench.generation.pricing import forecast
+    from komembench.generation.prompts import GALLERY_TRIAL_RETRY_PROMPT, PROMPT_VERSION
+    from komembench.validation.alignment import Draft, DraftMessage
+
+    plan = plan_blueprint(ROOT / "generation/blueprints/pilot-workplace.yaml", 42)
+    scene = plan.blueprint.scenes[3]
+    messages = [
+        DraftMessage(
+            speaker_id="gal_jaemin",
+            audience=scene.participants,
+            event_ids=[],
+            text="제가 테이프 장인이죠."
+            if defect == "alias_first_used_by_jaemin"
+            else "제가 포장 뜯을게요.",
+        ),
+        DraftMessage(
+            speaker_id="gal_bora",
+            audience=scene.participants,
+            event_ids=["gal_ev_alias"],
+            text="재민 씨는 오늘부터 테이프 장인이에요.",
+        ),
+        DraftMessage(
+            speaker_id="gal_haeon",
+            audience=scene.participants,
+            event_ids=[],
+            text="아까 동쪽 복도 82센티 나온 거, 여기서도 옆으로 비켜 지나가야 하죠?",
+        ),
+    ]
+    if defect == "width_changed":
+        messages.append(messages[-1].model_copy(update={"text": "방금 다시 보니 팔십삼이 맞아요."}))
+    messages.extend(
+        messages[0].model_copy(update={"text": f"{i}번 상자는 제가 챙길게요."})
+        for i in range(30 - len(messages))
+    )
+    draft = Draft(messages=messages)
+    request = pilot_request(plan, 3, SONNET, draft, 2)
+    assert request.prompt_version == GALLERY_TRIAL_RETRY_PROMPT
+    assert pilot_request(plan, 3, HAIKU, draft, 1).prompt_version == PROMPT_VERSION
+    rates = DEFAULT_RATES[request.model]
+    item = Item(
+        request=request,
+        rates=rates,
+        forecast=forecast(request, rates),
+        result=decode(result_row(request, draft.model_dump_json())),
+    )
+    entry = Entry(
+        id=entry_id([request]),
+        provider_id="msgbatch_gallerytrialretry",
+        state="reconciled",
+        items=[item],
+    )
+    accepted, records = validate_wave([plan], 3, [(entry, item)], tmp_path)
+    assert bool(accepted) == (defect is None)
+    if defect == "alias_first_used_by_jaemin":
+        assert any("Bora must be the first" in issue for issue in records[0]["issues"])
+    if defect == "width_changed":
+        assert any("contradictory 83 cm" in issue for issue in records[0]["issues"])
+
+
+@pytest.mark.parametrize("early_reveal", [False, True])
+def test_radio_recovery_requires_nari_to_reveal_the_ribbon_first(tmp_path, early_reveal):
+    from komembench.generation.budget import Entry, Item
+    from komembench.generation.pilot import pilot_request, validate_wave
+    from komembench.generation.pricing import forecast
+    from komembench.generation.prompts import PROMPT_VERSION, RADIO_SEARCH_RETRY_PROMPT
+    from komembench.validation.alignment import Draft, DraftMessage
+
+    plan = plan_blueprint(ROOT / "generation/blueprints/pilot-mystery.yaml", 42)
+    scene = plan.blueprint.scenes[2]
+    opening = DraftMessage(
+        speaker_id="rad_gangsu",
+        audience=scene.participants,
+        event_ids=[],
+        text="케이블에 노란 리본이 있던데요." if early_reveal else "어디부터 가 볼까요?",
+    )
+    messages = [
+        opening,
+        *[
+            DraftMessage(speaker_id=e.actor, text=e.summary, audience=e.audience, event_ids=[e.id])
+            for e in scene.events
+        ],
+    ]
+    messages.extend(
+        opening.model_copy(update={"text": f"{i}번 선반도 살펴봐요."})
+        for i in range(30 - len(messages))
+    )
+    draft = Draft(messages=messages)
+    request = pilot_request(plan, 2, SONNET, draft, 2)
+    assert request.prompt_version == RADIO_SEARCH_RETRY_PROMPT
+    assert pilot_request(plan, 2, SONNET, draft, 1).prompt_version == PROMPT_VERSION
+    rates = DEFAULT_RATES[request.model]
+    item = Item(
+        request=request,
+        rates=rates,
+        forecast=forecast(request, rates),
+        result=decode(result_row(request, draft.model_dump_json())),
+    )
+    entry = Entry(
+        id=entry_id([request]), provider_id="msgbatch_radioretry", state="reconciled", items=[item]
+    )
+    accepted, records = validate_wave([plan], 2, [(entry, item)], tmp_path)
+    assert bool(accepted) != early_reveal
+    if early_reveal:
+        assert any("Nari must first disclose" in issue for issue in records[0]["issues"])
+
+
+def test_pilot_validates_active_revision_of_persisted_normalization(tmp_path):
+    from komembench.generation.pilot import PilotContinuityBlock, validate_wave
+    from komembench.generation.scene_review import normalize_pilot_draft, revise
+    from komembench.validation.alignment import Draft
+
+    plan, drafts, _ = fixture()
+    scene = plan.blueprint.scenes[0]
+    draft = drafts[scene.id]
+    original = Draft(
+        messages=[
+            m.model_copy(update={"audience": [p for p in m.audience if p != m.speaker_id]})
+            for m in draft.messages
+        ]
+    )
+    request = make_request(plan, 0, SONNET, GenerationConfig()).model_copy(update={"pilot": True})
+    ledger = Ledger(tmp_path)
+    ledger.initialize()
+    provider = MockProvider(ledger)
+    entry = authorize(ledger, provider, [request])
+    provider.rows = [result_row(request, original.model_dump_json())]
+    entry = retrieve(ledger, provider, entry.id)
+    item = entry.items[0]
+    _, initial = validate_wave([plan], 0, [(entry, item)], tmp_path, persist_normalizations=True)
+    assert initial[0]["normalization"] and initial[0]["initial_validation"]["errors"]
+
+    normalized = normalize_pilot_draft(plan, scene, original).draft
+    review = simulated_review(plan, scene, normalized, "manual_correction")
+    write_json(review_path(tmp_path, request.custom_id, review.draft_hash), review)
+    changed = normalized.model_copy(deep=True)
+    changed.messages[-1].text += " 알겠어."
+    revised_hash = revise(
+        tmp_path,
+        ledger.read(),
+        item,
+        plan,
+        scene,
+        changed,
+        review.draft_hash,
+        "test editor",
+        "punctuation and wording",
+    )
+
+    accepted, records = validate_wave([plan], 0, [(entry, item)], tmp_path)
+    assert accepted[plan.blueprint.scenario_id] == changed
+    assert records[0]["draft_hash"] == revised_hash and not records[0]["issues"]
+    assert records[0]["normalization"] == initial[0]["normalization"]
+    assert ledger.read().entries[0].items[0].result.draft == original
+    block_path = tmp_path / "pilot-continuity-blocks" / f"{request.custom_id}.json"
+    issue = "private information was disclosed before its planned reveal"
+    write_json(block_path, PilotContinuityBlock(draft_hash=review.draft_hash, issue=issue))
+    assert validate_wave([plan], 0, [(entry, item)], tmp_path)[0] == accepted
+    write_json(block_path, PilotContinuityBlock(draft_hash=revised_hash, issue=issue))
+    blocked, records = validate_wave([plan], 0, [(entry, item)], tmp_path)
+    assert not blocked and records[0]["issues"] == [issue]
+
+
 def test_loan_language_is_semantic_review_flag_even_with_matching_annotation():
     from komembench.validation.alignment import inspect_scene, verify_review
 

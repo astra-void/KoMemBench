@@ -1,14 +1,15 @@
 """Thin transport for Anthropic Message Batches and provider result decoding."""
 
+import json
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Protocol, cast
+from typing import Any, Literal, Protocol, cast
 
 from pydantic import Field
 
 from komembench.generation.pricing import Usage
-from komembench.models import ID, Record
+from komembench.models import ID, Record, Text
 from komembench.validation.alignment import Draft
 
 
@@ -88,6 +89,13 @@ class AnthropicTransport:
         )
 
 
+class ProductionAssessment(Record):
+    critical_issues: list[Text]
+    observations: list[Text]
+    korean_naturalness: int = Field(ge=1, le=5)
+    verdict: Literal["pass", "critical"] | None = None
+
+
 class Result(Record):
     custom_id: ID
     provider_status: str
@@ -100,9 +108,16 @@ class Result(Record):
     draft: Draft | None = None
     issue: str | None = None
     raw_response: dict[str, Any] | None = None
+    assessment: ProductionAssessment | None = None
 
 
-def decode(row: dict[str, Any]) -> Result:
+def decode(
+    row: dict[str, Any],
+    *,
+    assess: bool = False,
+    slots: tuple[str, ...] = (),
+    usage_only: bool = False,
+) -> Result:
     raw = row["result"]
     status = raw["type"]
     result = Result(custom_id=row["custom_id"], provider_status=status, raw_response=row)
@@ -137,10 +152,29 @@ def decode(row: dict[str, Any]) -> Result:
     if result.stop_reason != "end_turn":
         result.issue = f"generation stopped with {result.stop_reason}"
         return result
+    if usage_only:
+        return result
     try:
         blocks = message["content"]
         text = "".join(block["text"] for block in blocks if block["type"] == "text")
-        result.draft = Draft.model_validate_json(text)
+        if assess:
+            result.assessment = ProductionAssessment.model_validate_json(text)
+        elif slots:
+            value = json.loads(text)
+            if (
+                not isinstance(value, dict)
+                or set(value) != {"messages"}
+                or not isinstance(value["messages"], dict)
+                or set(value["messages"]) != set(slots)
+            ):
+                raise ValueError("missing or unexpected required turn slots")
+            messages = [value["messages"][k] for k in slots]
+            for turn in messages:
+                if isinstance(turn, dict) and isinstance(turn.get("audience"), str):
+                    turn["audience"] = turn["audience"].split(",")
+            result.draft = Draft.model_validate({"messages": messages})
+        else:
+            result.draft = Draft.model_validate_json(text)
     except (KeyError, TypeError, ValueError):
-        result.issue = "invalid structured dialogue"
+        result.issue = "invalid structured assessment" if assess else "invalid structured dialogue"
     return result

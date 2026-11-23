@@ -2,12 +2,14 @@
 
 import fcntl
 import json
+import os
 import re
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Annotated, Literal, Self
 
 from pydantic import AwareDatetime, Field, model_validator
@@ -21,7 +23,7 @@ from komembench.generation.pricing import (
     Rates,
     forecast,
 )
-from komembench.generation.prompts import Request
+from komembench.generation.prompts import PRODUCTION_ASSESSMENT_PROMPT, Request
 from komembench.io import digest, write_json
 from komembench.models import Record, Text
 
@@ -393,7 +395,53 @@ def retrieve(
     if remote.id != provider_id or remote.status != "ended":
         raise BudgetError("batch has not ended or identity does not match; reservation retained")
     try:
-        results = [decode(row) for row in transport.results(provider_id)]
+        journal = ledger.directory / "provider-results" / local_id
+        journal.mkdir(mode=0o700, parents=True, exist_ok=True)
+        rows = []
+        with NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            suffix=".jsonl",
+            prefix=f"{provider_id}-",
+            dir=journal,
+            delete=False,
+        ) as raw:
+            for row in transport.results(provider_id):
+                raw.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n")
+                raw.flush()
+                os.fsync(raw.fileno())
+                rows.append(row)
+        assessments = {
+            item.request.custom_id
+            for item in entry.items
+            if item.request.prompt_version == PRODUCTION_ASSESSMENT_PROMPT
+        }
+        counted_requests = {
+            item.request.custom_id
+            for item in entry.items
+            if item.request.counted_input_tokens is not None
+        }
+        numbered_turn_slots = {
+            item.request.custom_id: tuple(slot_keys)
+            for item in entry.items
+            if (
+                slot_keys := item.request.params.get("output_config", {})
+                .get("format", {})
+                .get("schema", {})
+                .get("properties", {})
+                .get("messages", {})
+                .get("required")
+            )
+        }
+        results = [
+            decode(
+                row,
+                assess=row["custom_id"] in assessments,
+                slots=numbered_turn_slots.get(row["custom_id"], ()),
+                usage_only=row["custom_id"] in counted_requests,
+            )
+            for row in rows
+        ]
     except (KeyError, TypeError, ValueError) as exc:
         raise BudgetError("invalid provider results or usage; reservation retained") from exc
     return ledger.reconcile(local_id, provider_id, results)

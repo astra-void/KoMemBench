@@ -13,6 +13,11 @@ from komembench.planning.world import Plan, Scene, timeline
 from komembench.validation.alignment import Draft
 
 PROMPT_VERSION = "scene-v2"
+GALLERY_RETRY_PROMPT = "scene-v2-gallery-width-v1"
+GALLERY_TRIAL_RETRY_PROMPT = "scene-v2-gallery-nickname-v1"
+RADIO_SEARCH_RETRY_PROMPT = "scene-v2-radio-disclosure-v1"
+PRODUCTION_PROMPT = "scene-v2-production-v1"
+PRODUCTION_ASSESSMENT_PROMPT = "production-assessment-v1"
 SONNET = "claude-sonnet-5-5"
 HAIKU = "claude-haiku-5-5"
 CONTEXT_BYTES = 2048
@@ -62,6 +67,9 @@ class Request(Record):
     preview_only: bool
     params: dict[str, Any]
     pilot: bool = False
+    counted_input_tokens: (
+        Annotated[int, Field(gt=0, exclude_if=lambda count: count is None)] | None
+    ) = None
 
     @property
     def model(self) -> str:
@@ -144,6 +152,10 @@ def make_request(
     *,
     preview_only: bool = False,
     attempt: int = 1,
+    gallery_width_retry: bool = False,
+    radio_search_retry: bool = False,
+    gallery_trial_retry: bool = False,
+    production_feedback: list[str] | None = None,
 ) -> Request:
     scenes = plan.blueprint.scenes
     scene = scenes[index]
@@ -198,7 +210,40 @@ def make_request(
     system = (
         files(__package__).joinpath(f"templates/{PROMPT_VERSION}.txt").read_text(encoding="utf-8")
     )
-    scene_data = {
+    version = PROMPT_VERSION
+    if gallery_width_retry:
+        if (
+            (plan.blueprint.scenario_id, scene.id) != ("pilot_gallery", "gal_walkthrough")
+            or attempt < 2
+            or model not in {HAIKU, SONNET}
+            or (model == SONNET and attempt < 4)
+        ):
+            raise ValueError("the gallery width prompt is only for the targeted recovery")
+        version = GALLERY_RETRY_PROMPT
+    if radio_search_retry:
+        if (plan.blueprint.scenario_id, scene.id, model) != (
+            "pilot_radio",
+            "rad_search",
+            SONNET,
+        ) or attempt < 2:
+            raise ValueError("the radio disclosure prompt is only for the targeted Sonnet recovery")
+        version = RADIO_SEARCH_RETRY_PROMPT
+    if gallery_trial_retry:
+        if (plan.blueprint.scenario_id, scene.id, model) != (
+            "pilot_gallery",
+            "gal_trial",
+            SONNET,
+        ) or attempt < 2:
+            raise ValueError("the gallery nickname prompt is only for the targeted Sonnet recovery")
+        version = GALLERY_TRIAL_RETRY_PROMPT
+    if version != PROMPT_VERSION:
+        brief = files(__package__).joinpath(f"templates/{version}.txt").read_text(encoding="utf-8")
+        system = f"{brief}\n\n{system}"
+    if production_feedback is not None:
+        version = PRODUCTION_PROMPT
+        brief = files(__package__).joinpath(f"templates/{version}.txt").read_text(encoding="utf-8")
+        system = f"{brief}\n\n{system}"
+    scene_data: dict[str, Any] = {
         "genre": plan.blueprint.genre,
         "premise": plan.blueprint.premise,
         "entities": [
@@ -209,6 +254,8 @@ def make_request(
         "ambience": plan.ambience_by_scene.get(scene.id),
         "previous_dialogue": "(직전 대사 검토 후 주입)" if index and preview_only else context,
     }
+    if production_feedback:
+        scene_data["retry_feedback"] = production_feedback
     output_config: dict[str, Any] = {
         "effort": "low",
         "format": {"type": "json_schema", "schema": OUTPUT_SCHEMA},
@@ -225,7 +272,7 @@ def make_request(
         params["thinking"] = {"type": "between_tools" if model == SONNET else "disabled"}
     key = digest([plan.blueprint.world_id, plan.blueprint.scenario_id, scene.id])
     context_hash = digest(previous.model_dump(mode="json")) if previous else digest(None)
-    prompt_hash = digest([PROMPT_VERSION, system, OUTPUT_SCHEMA])
+    prompt_hash = digest([version, system, OUTPUT_SCHEMA])
     return Request(
         scenario_id=plan.blueprint.scenario_id,
         plan_hash=plan.fingerprint,
@@ -234,7 +281,7 @@ def make_request(
         context_hash=context_hash,
         attempt=attempt,
         custom_id=f"kmb_{digest([key, attempt, plan.fingerprint, params])[:50]}",
-        prompt_version=PROMPT_VERSION,
+        prompt_version=version,
         prompt_hash=prompt_hash,
         target_messages=scene.target_messages,
         preview_only=preview_only,

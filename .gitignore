@@ -7,6 +7,10 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.playwright-cli/
+.DS_Store
+graft/.cache/
+digest.txt
 dist/
 .komembench/
 datasets/dev/*
@@ -18,3 +22,6 @@ results/*
 !results/example-evaluation.json
 !results/example-report.md
 !results/pilot-forecast.json
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/

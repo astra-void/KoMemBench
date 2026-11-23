@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Literal
 
 from komembench.io import read_jsonl
-from komembench.models import Conversation, Gold, Question, Record, Split
+from komembench.models import Conversation, Gold, Question, QuestionCandidate, Record, Split
 from komembench.validation.alignment import HANGUL, INTERNAL, Quality, text_signature
 
 
@@ -28,13 +28,13 @@ class Dataset(Record):
     identities: list[Identity] | None = None
 
 
-def load_dataset(path: Path) -> Dataset:
+def load_dataset(path: Path, *, include_gold: bool = True) -> Dataset:
     private = path / "private"
     return Dataset(
         conversations=read_jsonl(path / "conversations.jsonl", Conversation),
         questions=read_jsonl(path / "questions.jsonl", Question),
         gold=read_jsonl(private / "gold.jsonl", Gold)
-        if (private / "gold.jsonl").exists()
+        if include_gold and (private / "gold.jsonl").exists()
         else None,
         identities=(
             read_jsonl(private / "identities.jsonl", Identity)
@@ -44,7 +44,9 @@ def load_dataset(path: Path) -> Dataset:
     )
 
 
-def validate_dataset(data: Dataset) -> Quality:
+def validate_dataset(
+    data: Dataset, *, provisional: list[QuestionCandidate] | None = None
+) -> Quality:
     quality = Quality()
     conversations = {c.scenario_id: c for c in data.conversations}
     questions = {q.question_id: q for q in data.questions}
@@ -110,10 +112,18 @@ def validate_dataset(data: Dataset) -> Quality:
             bool(HANGUL.search(question.question)) and not INTERNAL.search(question.question),
             f"{question.question_id}: invalid question language or leaked metadata",
         )
-    if data.gold is not None:
-        gold = {g.question_id: g for g in data.gold}
+    if provisional is not None:
         quality.check(
-            len(gold) == len(data.gold) and gold.keys() == questions.keys(),
+            data.gold is None and {c.split for c in data.conversations} == {Split.DEV},
+            "provisional scoring requires a Dev-only dataset without approved gold",
+        )
+    annotations: list[QuestionCandidate] | None = provisional
+    if annotations is None and data.gold is not None:
+        annotations = list(data.gold)
+    if annotations is not None:
+        gold = {g.question_id: g for g in annotations}
+        quality.check(
+            len(gold) == len(annotations) and gold.keys() == questions.keys(),
             "gold/question IDs must match exactly",
         )
         for question_id, answer in gold.items():

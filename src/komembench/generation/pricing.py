@@ -96,6 +96,20 @@ class Forecast(Record):
 
 
 def forecast(request: Request, rates: Rates) -> Forecast:
+    if request.counted_input_tokens is not None:
+        counted = request.counted_input_tokens
+        reserved_counted = (counted * 115 + 99) // 100 + 256
+        expected_output = min(128, request.max_tokens)
+        return Forecast(
+            estimated_input_tokens=counted,
+            estimated_output_tokens=expected_output,
+            reserved_input_tokens=reserved_counted,
+            max_output_tokens=request.max_tokens,
+            estimated_usd=rates.charge(Usage(input_tokens=counted, output_tokens=expected_output)),
+            reserved_usd=rates.charge(
+                Usage(input_tokens=reserved_counted, output_tokens=request.max_tokens)
+            ),
+        )
     size = len(canonical(request.params).encode())
     if request.preview_only:
         # Context may contain escapes inside the nested JSON string.
