@@ -125,9 +125,10 @@ uv run komembench run-production --version v0.2 --export-only
 
 ## What is preserved
 
-- `datasets/dev`, `datasets/test`, their private identities and provisional references, and `.komembench/production-v01/` are read and never written by v0.2.
+- The v0.1 release, with its private identities and Dev references, is kept in `.komembench/production-v01/release/{dev,test}/`. v0.2 reads it and never writes it, and neither does anything else in `.komembench/production-v01/`. On 2026-11-24 the owner asked for one combined dataset, so the v0.1 files were moved there unchanged and `datasets/dev` and `datasets/test` became the v0.2 release (see [Outputs](#outputs)).
+- The v0.1 digest still names each file by its original `datasets/<split>/` path, so the archived release has the same digest (`9f48cc80…`) and the recorded authorization and rebase still match.
 - The scope hash includes a digest of the v0.1 release. If any v0.1 file changes, the recorded v0.2 authorization stops matching and the run refuses to continue. The only exception is a rebase recorded in `V01_REBASES` (below). The export recomputes the digest before and after writing.
-- The v0.1 `run-production` command behaves as before. `--version` defaults to `v0.1`.
+- The v0.1 `run-production` command behaves as before, except that a final v0.1 export now writes to the archive instead of `datasets/`. `--version` defaults to `v0.1`. The v0.1 Gold review (`gold-review`) also reads the archive.
 
 ### v0.1 corrections and rebase
 
@@ -360,9 +361,11 @@ Choose a lower `--cap` to spend less. The run then stops earlier and reports the
 
 If all 20 scenarios and 20,000 messages are present, the release is written to:
 
-- `datasets/v0.2/{dev,test}/`: public conversations and questions, plus a private `identities.jsonl` in each
-- `datasets/v0.2/dev/private/provisional-gold.jsonl`: the v0.1 Dev gold as it is on disk, plus new Dev references
-- `datasets/v0.2/MANIFEST.json`: totals, provenance and certification counts, the v0.1 digest, and SHA-256 hashes of the public files
+- `datasets/{dev,test}/`: public conversations and questions, plus a private `identities.jsonl` in each. The export replaces everything in them except the tracked READMEs and leaves `datasets/examples/` alone.
+- `datasets/dev/private/provisional-gold.jsonl`: the archived v0.1 Dev gold plus new Dev references
+- `datasets/MANIFEST.json`: totals, provenance and certification counts, the v0.1 digest, and SHA-256 hashes of the public files and READMEs
+
+Until 2026-11-24 the release was written to a separate `datasets/v0.2/`. Moving it changed no record: the rebuilt conversations, questions, identities and gold are byte-identical to that release.
 
 The private records are in `.komembench/production-v02/`:
 

@@ -10,7 +10,7 @@
 | Intended uses | Evaluation of long-range conversational memory systems using neutral JSONL |
 | Data origin | Scripted example and hosted dialogue generated from curated fictional blueprints |
 
-**v0.2 (implemented, not yet generated).**
+**v0.2 (current release).** `datasets/dev` and `datasets/test` now hold the combined v0.2 splits. The v0.1 splits in the table above are kept unchanged in `.komembench/production-v01/release/`.
 
 | Attribute | v0.2 |
 |---|---|
