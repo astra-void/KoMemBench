@@ -510,3 +510,70 @@ def test_export_applies_question_reviews_without_certifying_them(tmp_path, monke
         assert record["human_review"] == "required"
     assert summary["agent_question_reviews"]["applied"] == {"fix:retained": 1, "drop:withheld": 1}
     assert summary["provenance_counts"]["human_certified_questions"] == 0
+
+
+def test_rebase_keeps_the_authorized_scope_only_for_the_recorded_v01_correction(
+    tmp_path, monkeypatch
+):
+    from komembench.generation import production_v02
+
+    record = tmp_path / "corrections.json"
+    record.write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(production_v02, "v01_release_digest", lambda _: "authorized")
+    authorized = production_v02.v02_scope(tmp_path)[2]
+
+    # Without a recorded rebase, any change to v0.1 changes the scope.
+    monkeypatch.setattr(production_v02, "v01_release_digest", lambda _: "corrected")
+    assert production_v02.verified_v01_rebase(tmp_path) is None
+    assert production_v02.v02_scope(tmp_path)[2] != authorized
+
+    rebase = production_v02.V01Rebase(
+        authorized_digest="authorized",
+        corrected_digest="corrected",
+        corrections="corrections.json",
+        corrections_sha256=production_v02.sha256(b"{}").hexdigest(),
+        questions_changed=1,
+        note="test",
+    )
+    monkeypatch.setattr(production_v02, "V01_REBASES", (rebase,))
+    assert production_v02.v02_scope(tmp_path)[2] == authorized
+    assert production_v02.verified_v01_rebase(tmp_path) == rebase
+
+    # A different change is not covered, and neither is an altered corrections record.
+    monkeypatch.setattr(production_v02, "v01_release_digest", lambda _: "something else")
+    assert production_v02.v02_scope(tmp_path)[2] != authorized
+    monkeypatch.setattr(production_v02, "v01_release_digest", lambda _: "corrected")
+    record.write_text("{ }", encoding="utf-8")
+    with pytest.raises(BudgetError, match="corrections record"):
+        production_v02.verified_v01_rebase(tmp_path)
+
+
+def test_paid_v02_run_is_refused_on_a_rebased_v01_release(tmp_path, monkeypatch):
+    import argparse
+
+    from komembench import cli
+
+    monkeypatch.setattr(cli, "repository", lambda: ROOT)
+    monkeypatch.setattr(cli, "verified_v01_rebase", lambda _: object())
+    ledger = Ledger(tmp_path)
+    ledger.initialize()
+    args = argparse.Namespace(
+        target_messages=None,
+        target_questions=None,
+        export_only=False,
+        allow_paid=True,
+        prices_checked=None,
+        cap=None,
+    )
+    with pytest.raises(BudgetError, match="only --export-only may run"):
+        cli.run_v02_command(args, ledger)
+
+
+def test_manifest_label_says_when_v01_was_corrected():
+    from komembench.generation.production_v02 import V01_REBASES
+    from komembench.generation.production_v02_export import v01_label
+
+    assert v01_label(None).startswith("unchanged from the v0.1 release")
+    label = v01_label(V01_REBASES[0])
+    assert "7 questions corrected" in label and "conversations unchanged" in label
+    assert ".komembench" not in label

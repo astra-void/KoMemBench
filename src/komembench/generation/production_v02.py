@@ -13,6 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
+from hashlib import sha256
 from importlib.resources import files
 from pathlib import Path
 from typing import Any, Literal
@@ -429,6 +430,57 @@ def v01_release_digest(root: Path) -> str:
     return digest([[str(p.relative_to(root)), digest(p.read_bytes().hex())] for p in paths])
 
 
+@dataclass(frozen=True)
+class V01Rebase:
+    """An owner-approved move of v0.2 onto a v0.1 release corrected after the paid run.
+
+    The paid run was authorized against ``authorized_digest``. A rebase names the one corrected
+    release the settled results may be exported over. It never permits spending: a paid run on a
+    rebased base is refused, and any other change to v0.1 still fails the scope check.
+    """
+
+    authorized_digest: str
+    corrected_digest: str
+    # Private record of every change, relative to the repository root, and its SHA-256.
+    corrections: str
+    corrections_sha256: str
+    questions_changed: int
+    note: str
+
+
+# The owner asked for the v0.1 Gold agent review (2026-11-24), approved applying its seven
+# question corrections to v0.1, and then asked for v0.2 to be rebased onto the corrected release.
+V01_REBASES: tuple[V01Rebase, ...] = (
+    V01Rebase(
+        authorized_digest="5d1c80ea7770ad43c1a9cfb094ae288e74f51f66f160a18c7a20f9973431e7ed",
+        corrected_digest="9f48cc806a0279de44cf68b98b556cc93b14f800b892485b47034cc216c24226",
+        corrections=".komembench/production-v01/validation-audit/corrections/v2/manifest.json",
+        corrections_sha256="6349cf395e243fa8ef256f7bcbbd95b7c0586cf26e57e32faa2bdfeffcf4c779",
+        questions_changed=7,
+        note="Seven v0.1 questions corrected after the owner-delegated agent Gold review "
+        "(Claude Fable 5.2, 2026-11-24): wording, references or required evidence. No "
+        "conversation changed. The corrections are not human-certified.",
+    ),
+)
+
+
+def v01_rebase(root: Path) -> V01Rebase | None:
+    """The recorded rebase whose corrected release is the one on disk, if any."""
+    current = v01_release_digest(root)
+    return next((r for r in V01_REBASES if r.corrected_digest == current), None)
+
+
+def verified_v01_rebase(root: Path) -> V01Rebase | None:
+    """Like ``v01_rebase``, but refuse a rebase whose corrections record is missing or altered."""
+    rebase = v01_rebase(root)
+    if rebase is None:
+        return None
+    record = root / rebase.corrections
+    if not record.is_file() or sha256(record.read_bytes()).hexdigest() != rebase.corrections_sha256:
+        raise BudgetError("the v0.1 corrections record for the v0.2 rebase is missing or changed")
+    return rebase
+
+
 def scene_system() -> str:
     base = files("komembench.generation").joinpath(f"templates/{PROMPT_VERSION}.txt")
     brief = files("komembench.generation").joinpath(f"templates/{PRODUCTION_V02_PROMPT}.txt")
@@ -438,10 +490,12 @@ def scene_system() -> str:
 def v02_scope(root: Path) -> tuple[list[V02World], list[Plan], str]:
     worlds = v02_worlds()
     threads = [thread for world in worlds for thread in world.threads]
+    # After a recorded rebase the scope stays the one the owner authorized.
+    rebase = v01_rebase(root)
     identity = digest(
         [
             SPECIFICATION,
-            v01_release_digest(root),
+            rebase.authorized_digest if rebase else v01_release_digest(root),
             [w.plan.fingerprint for w in worlds],
             [t.fingerprint for t in threads],
             CONFIG.model_dump(mode="json"),

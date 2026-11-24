@@ -84,6 +84,7 @@ from komembench.generation.production_v02 import (
     run_v02,
     v02_entries,
     v02_scope,
+    verified_v01_rebase,
 )
 from komembench.generation.prompts import HAIKU, SONNET, GenerationConfig, allocate
 from komembench.generation.question_review import QuestionReview, question_packet
@@ -212,6 +213,10 @@ def run_v02_command(args: argparse.Namespace, ledger: Ledger) -> int:
     if not args.allow_paid:
         display(preview)
         return 0
+    if verified_v01_rebase(root):
+        raise BudgetError(
+            "v0.2 was rebased onto a corrected v0.1 release; only --export-only may run"
+        )
     if args.prices_checked != date.today():
         raise BudgetError("v0.2 production requires the current --prices-checked date")
     if approval is None:
