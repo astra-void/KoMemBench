@@ -21,6 +21,7 @@ from pydantic import Field
 
 from komembench.generation.budget import Ledger
 from komembench.generation.production import LocalDecision
+from komembench.generation.production_export import V01_RELEASE
 from komembench.generation.production_v02 import (
     AGENT_REVIEWS,
     CONFIG,
@@ -72,18 +73,26 @@ from komembench.validation.dataset import (
 )
 from komembench.validation.quality import dialogue_diagnostics, dialogue_summary
 
+RELEASE_SPLITS = ("dev", "test")
+
 
 def reset_release(out: Path) -> None:
-    """Empty a release directory but keep its tracked README."""
-    if not out.exists():
-        return
-    for child in out.iterdir():
-        if child.name == "README.md":
+    """Empty a release's split directories and manifest.
+
+    Tracked READMEs and anything else in ``out`` stay, since the release directory is
+    ``datasets/``, which also holds the public example split.
+    """
+    (out / "MANIFEST.json").unlink(missing_ok=True)
+    for split in RELEASE_SPLITS:
+        if not (out / split).exists():
             continue
-        if child.is_dir():
-            shutil.rmtree(child)
-        else:
-            child.unlink()
+        for child in (out / split).iterdir():
+            if child.name == "README.md":
+                continue
+            if child.is_dir():
+                shutil.rmtree(child)
+            else:
+                child.unlink()
 
 
 V01_TEST_REFERENCES = Path(
@@ -332,10 +341,11 @@ def v01_label(rebase: V01Rebase | None) -> str:
 
 
 def file_hashes(root: Path) -> dict[str, str]:
+    paths = [root / "README.md", *(p for s in RELEASE_SPLITS for p in (root / s).rglob("*"))]
     return {
         str(path.relative_to(root)): sha256(path.read_bytes()).hexdigest()
-        for path in sorted(root.rglob("*"))
-        if path.is_file() and path.name != "MANIFEST.json" and "private" not in path.parts
+        for path in sorted(paths)
+        if path.is_file() and "private" not in path.relative_to(root).parts
     }
 
 
@@ -384,16 +394,18 @@ def export_v02(
     """Write the cumulative release, private gold, QA records and the human review queue."""
     state = ledger.directory / V02_DIRECTORY
     private = state / "private"
+    base = root / V01_RELEASE
+    target = release or root / "datasets"
+    if target.resolve().is_relative_to(base.resolve()):
+        raise ValueError("the v0.2 release must not be written over the v0.1 archive")
     v01_digest = v01_release_digest(root)
     rebase = verified_v01_rebase(root)
     v01 = {
-        split: load_dataset(root / "datasets" / split.value, include_gold=False)
+        split: load_dataset(base / split.value, include_gold=False)
         for split in (Split.DEV, Split.TEST)
     }
     v01_identities = {
-        split: read_jsonl(
-            root / "datasets" / split.value / "private" / "identities.jsonl", Identity
-        )
+        split: read_jsonl(base / split.value / "private" / "identities.jsonl", Identity)
         for split in (Split.DEV, Split.TEST)
     }
     v01_speakers = {
@@ -467,9 +479,7 @@ def export_v02(
         blockers.append(
             f"only {totals['questions']} retained questions; target {TARGET_TOTAL_QUESTIONS}"
         )
-    out = release or root / "datasets" / "v0.2"
-    if not final:
-        out = state / "partial"
+    out = target if final else state / "partial"
     reset_release(out)
     for split, dataset in split_data.items():
         write_jsonl(out / split.value / "conversations.jsonl", dataset.conversations)
@@ -477,9 +487,7 @@ def export_v02(
         write_jsonl(out / split.value / "private" / "identities.jsonl", dataset.identities or [])
     dev_new = {c.scenario_id for c in new_conversations if c.split == Split.DEV}
     dev_gold = [
-        *read_jsonl(
-            root / "datasets" / "dev" / "private" / "provisional-gold.jsonl", QuestionCandidate
-        ),
+        *read_jsonl(base / "dev" / "private" / "provisional-gold.jsonl", QuestionCandidate),
         *(
             c
             for c, q in zip(new_candidates, new_questions, strict=True)

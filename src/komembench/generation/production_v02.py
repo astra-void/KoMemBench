@@ -32,6 +32,7 @@ from komembench.generation.production import (
     request_feedback,
     resolved_assessment,
 )
+from komembench.generation.production_export import V01_RELEASE
 from komembench.generation.prompts import (
     PRODUCTION_V02_ASSESSMENT_PROMPT,
     PRODUCTION_V02_PROMPT,
@@ -420,14 +421,18 @@ def v02_worlds() -> list[V02World]:
 
 
 def v01_release_digest(root: Path) -> str:
-    """Fingerprint the preserved v0.1 public release so v0.2 can prove it left it unchanged."""
+    """Fingerprint the preserved v0.1 public release so v0.2 can prove it left it unchanged.
+
+    The release now lives in the archive, but each file is still named by its original
+    ``datasets/<split>/...`` path, so the digest the owner authorized is unchanged.
+    """
+    base = root / V01_RELEASE
     paths = sorted(
-        path
-        for split in ("dev", "test")
-        for path in (root / "datasets" / split).rglob("*")
-        if path.is_file()
+        path for split in ("dev", "test") for path in (base / split).rglob("*") if path.is_file()
     )
-    return digest([[str(p.relative_to(root)), digest(p.read_bytes().hex())] for p in paths])
+    return digest(
+        [[str(Path("datasets") / p.relative_to(base)), digest(p.read_bytes().hex())] for p in paths]
+    )
 
 
 @dataclass(frozen=True)

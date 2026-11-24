@@ -28,6 +28,11 @@ from komembench.validation.dataset import (
     validate_splits,
 )
 
+# The v0.1 public release. It was first written to datasets/dev and datasets/test; on 2026-11-24
+# the owner asked for one combined dataset, so datasets/ now holds the cumulative release and v0.1
+# is kept here, unchanged, as the base that v0.2 and the v0.1 Gold review read.
+V01_RELEASE = Path(".komembench/production-v01/release")
+
 
 def world_identity(plan: Plan) -> Identity:
     b = plan.blueprint
@@ -197,7 +202,7 @@ def export_production(
         split_conversations = [c for c in conversations if c.split == split]
         scenario_ids = {conversation.scenario_id for conversation in split_conversations}
         split_questions = [q for q in questions if q.scenario_id in scenario_ids]
-        dest = repository / "datasets" / split if final else directory / "partial" / split
+        dest = repository / V01_RELEASE / split if final else directory / "partial" / split
         write_jsonl(dest / "conversations.jsonl", split_conversations)
         write_jsonl(dest / "questions.jsonl", split_questions)
         totals_by_split[split.value] = {

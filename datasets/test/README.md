@@ -1,3 +1,3 @@
 # Test split
 
-The local KoMemBench v0.1 Test split contains 7,600 Korean messages and 129 retained questions across six held-out scenarios. An audit of the 141 original candidates excluded 12. The local inputs are in `conversations.jsonl` and `questions.jsonl`. Provisional Test references and the evidence review are kept in the organizer's private workspace. Independent human review is pending.
+The local KoMemBench Test split contains 14,750 Korean messages and 402 retained questions across 13 held-out scenarios: six from v0.1 and seven added in v0.2. The local inputs are in `conversations.jsonl` and `questions.jsonl`. Provisional Test references and the evidence review are kept in the organizer's private workspace. Independent human review is pending.

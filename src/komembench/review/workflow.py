@@ -11,6 +11,7 @@ from typing import Annotated, Any, Literal
 from pydantic import Field, StrictInt
 
 from komembench.evaluation.baselines import permitted_messages
+from komembench.generation.production_export import V01_RELEASE
 from komembench.io import digest, read_jsonl
 from komembench.models import ID, Question, QuestionCandidate, Record
 from komembench.review.checks import CATEGORY_HELP, CHECK_VERSION, diagnose
@@ -120,7 +121,7 @@ def load_working_set(root: Path) -> tuple[Dataset, list[QuestionCandidate], set[
     original_path = root / ".komembench/production-v01/private/question-candidates.jsonl"
     original = {c.question_id: c for c in read_jsonl(original_path, QuestionCandidate)}
     for split in ("dev", "test"):
-        data = load_dataset(root / "datasets" / split, include_gold=False)
+        data = load_dataset(root / V01_RELEASE / split, include_gold=False)
         quality = validate_dataset(data)
         if quality.errors:
             raise ValueError(f"{split}: dataset validation failed: {quality.errors}")
@@ -133,7 +134,7 @@ def load_working_set(root: Path) -> tuple[Dataset, list[QuestionCandidate], set[
             raise ValueError(f"{split}: candidate/question IDs must match exactly")
         if split == "dev":
             current = read_jsonl(
-                root / "datasets/dev/private/provisional-gold.jsonl", QuestionCandidate
+                root / V01_RELEASE / "dev/private/provisional-gold.jsonl", QuestionCandidate
             )
             # The later correction audit added two necessary context citations.
             # The current private Dev references are the evaluation source of truth.

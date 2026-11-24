@@ -11,6 +11,7 @@ from fixtures.v02_mock import MockV02Batch
 
 from komembench.generation.batch import ProductionAssessment
 from komembench.generation.budget import BudgetError, Ledger
+from komembench.generation.production_export import V01_RELEASE
 from komembench.generation.production_v02 import (
     V02_DIRECTORY,
     V02_MAX_CAP,
@@ -220,7 +221,7 @@ def test_v02_approval_cannot_exceed_the_code_ceiling():
 
 
 @pytest.mark.skipif(
-    not (ROOT / "datasets" / "dev" / "private" / "identities.jsonl").exists(),
+    not (ROOT / V01_RELEASE / "dev" / "private" / "identities.jsonl").exists(),
     reason="the local v0.1 release is not present",
 )
 def test_v02_export_keeps_v01_and_withholds_unsupported_questions(tmp_path):
@@ -438,15 +439,30 @@ def test_agent_review_applies_only_to_the_reviewed_draft():
     assert agent_review("v02_webtoon_cover_s0", review.request_id) is None
 
 
-def test_release_reset_keeps_the_tracked_readme(tmp_path):
-    from komembench.generation.production_v02_export import reset_release
+def test_release_reset_keeps_readmes_and_the_example_split(tmp_path):
+    from komembench.generation.production_v02_export import file_hashes, reset_release
 
     (tmp_path / "dev" / "private").mkdir(parents=True)
     (tmp_path / "dev" / "questions.jsonl").write_text("{}\n")
+    (tmp_path / "dev" / "README.md").write_text("# dev\n")
+    (tmp_path / "examples").mkdir()
+    (tmp_path / "examples" / "questions.jsonl").write_text("{}\n")
     (tmp_path / "MANIFEST.json").write_text("{}")
     (tmp_path / "README.md").write_text("# release\n")
+    assert set(file_hashes(tmp_path)) == {"README.md", "dev/README.md", "dev/questions.jsonl"}
     reset_release(tmp_path)
-    assert [p.name for p in tmp_path.iterdir()] == ["README.md"]
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["README.md", "dev", "examples"]
+    assert [p.name for p in (tmp_path / "dev").iterdir()] == ["README.md"]
+    assert (tmp_path / "examples" / "questions.jsonl").exists()
+
+
+def test_v02_release_refuses_the_v01_archive(tmp_path):
+    from komembench.generation.production_v02_export import export_v02
+
+    ledger = Ledger(tmp_path)
+    ledger.initialize()
+    with pytest.raises(ValueError, match=r"v0\.1 archive"):
+        export_v02(ROOT, ledger, [], {}, {}, release=ROOT / V01_RELEASE)
 
 
 def test_question_reviews_name_planned_questions_and_stay_uncertified(scope):
