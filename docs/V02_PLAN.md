@@ -94,6 +94,15 @@ The decisions are applied at export from `QUESTION_REVIEWS` in `generation/v02_q
 
 A keep is a model judgment, not a guarantee. The review was one pass per question, without an independent second reader.
 
+**Templates fixed for later versions.** The planner now has a `revised` question phrasing (`REVISED_TEMPLATES`, `ATTACH` and `phrase` in `planning/v02.py`), and it is the default for any new world. It addresses the template-level findings above:
+
+- A clause label takes the particle its verb needs instead of 의 ("사람이 사는 곳", "창고를 여는 방법", "숙소에서 가까운 역").
+- An alias is "~라고 불리는" or "~ 별명이 붙은", never "다들 ~라고 부르는".
+- A multi-hop question names where a thing was decided to go or who owns it ("두기로 한 곳", "현재 주인"), never where it physically sits.
+- A perspective question about the asker's own fact asks what they said ("혁이 직접 말한 자기 내선 번호"), not what they heard about themselves.
+
+The ten v0.2 worlds stay pinned to `phrasing="v0.2"`, because their question wording is part of the plan fingerprints the paid run was authorized against. The v0.2 release therefore rebuilds byte-for-byte, and its wording is corrected only through `QUESTION_REVIEWS`. Rendering the same ten worlds with `revised` changes 127 of 407 question wordings and keeps every question ID, cutoff, fact and perspective. The template fixes do not address the semantic problems: a plan "first" or alias claim the dialogue doesn't honour, or a fact a later message overrides. Only reading the realized dialogue catches those.
+
 To rebuild the release from settled results without any API call:
 
 ```bash
