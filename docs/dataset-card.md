@@ -14,9 +14,9 @@
 
 | Attribute | v0.2 |
 |---|---|
-| Dev | 7 scenarios and 5,250 messages: the v0.1 Dev, unchanged, plus 3 new worlds |
-| Test | 13 scenarios and 14,750 messages: the v0.1 Test, unchanged, plus 7 new worlds |
-| Questions | The 184 v0.1 questions, unchanged, plus the auto-validated subset of 407 new candidates |
+| Dev | 7 scenarios and 5,250 messages: the v0.1 Dev conversations, unchanged, plus 3 new worlds |
+| Test | 13 scenarios and 14,750 messages: the v0.1 Test conversations, unchanged, plus 7 new worlds |
+| Questions | The 184 v0.1 questions, seven of them corrected after an owner-delegated agent review, plus the auto-validated subset of 407 new candidates |
 | Model | Claude Sonnet 5.5 for all new dialogue and for automated assessment |
 | Certification | v0.2 questions are auto-validated only. None is human-certified until review |
 

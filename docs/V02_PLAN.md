@@ -1,8 +1,8 @@
 # KoMemBench v0.2 expansion: plan, cost and execution
 
-v0.2 keeps the v0.1 release unchanged and adds ten independent scenarios. Claude Sonnet 5.5 generates all new dialogue. The release has 20 scenarios and 20,000 messages. It retains every v0.1 question and adds the new questions that pass automatic QA.
+v0.2 keeps the v0.1 conversations unchanged and adds ten independent scenarios. Claude Sonnet 5.5 generates all new dialogue. The release has 20 scenarios and 20,000 messages. It retains every v0.1 question, seven of them as corrected after review (see [v0.1 corrections and rebase](#v01-corrections-and-rebase)), and adds the new questions that pass automatic QA.
 
-**Status:** The paid run finished on 2026-11-24. `summary.json` reports `auto_validated_complete`: 20 scenarios, 20,000 messages and 570 questions. Both splits pass `komembench validate` with 0 failed checks. The v0.1 data is preserved unchanged (digest `5d1c80ea…`). Every new question then went through an owner-requested agent review, which changed 105 of them (see [Agent question review](#agent-question-review)). **No v0.2 record is human-certified yet.** See [Results](#results).
+**Status:** The paid run finished on 2026-11-24. `summary.json` reports `auto_validated_complete`: 20 scenarios, 20,000 messages and 570 questions. Both splits pass `komembench validate` with 0 failed checks. The paid run was authorized against the v0.1 release with digest `5d1c80ea…`. The release was then rebased onto v0.1 with seven corrected questions (digest `9f48cc80…`); no v0.1 conversation changed. Every new question then went through an owner-requested agent review, which changed 105 of them (see [Agent question review](#agent-question-review)). **No v0.2 record is human-certified yet.** See [Results](#results).
 
 ## Results
 
@@ -117,8 +117,20 @@ uv run komembench run-production --version v0.2 --export-only
 ## What is preserved
 
 - `datasets/dev`, `datasets/test`, their private identities and provisional references, and `.komembench/production-v01/` are read and never written by v0.2.
-- The scope hash includes a digest of the v0.1 release. If any v0.1 file changes, the recorded v0.2 authorization stops matching and the run refuses to continue. The export recomputes the digest before and after writing.
+- The scope hash includes a digest of the v0.1 release. If any v0.1 file changes, the recorded v0.2 authorization stops matching and the run refuses to continue. The only exception is a rebase recorded in `V01_REBASES` (below). The export recomputes the digest before and after writing.
 - The v0.1 `run-production` command behaves as before. `--version` defaults to `v0.1`.
+
+### v0.1 corrections and rebase
+
+On 2026-11-24 the owner asked the agent (Claude Fable 5.2) to carry out the v0.1 Gold review. It compared all 184 v0.1 references with the dialogue and recorded 177 approvals, 4 rejections and 3 unsure verdicts under an agent reviewer name in the private review store. The owner then approved applying its corrections to those seven questions, and asked for v0.2 to be rebased onto the corrected v0.1.
+
+- **What changed in v0.1:** six question wordings (1 Dev, 5 Test) and five references (1 Dev, 4 Test). No conversation, cutoff or perspective changed. Four of the seven named an object that is lost and found several times without saying which time was meant.
+- **Record:** `.komembench/production-v01/validation-audit/corrections/v2/manifest.json` lists every change with its reason and keeps the earlier files. Its `human_approval` is `pending`.
+- **Rebase:** `V01_REBASES` in `production_v02.py` names the authorized digest, the corrected digest and the SHA-256 of that record. With the corrected release on disk, the scope hash is computed from the authorized digest, so the recorded authorization still matches. Any other change to v0.1, or a changed corrections record, is refused as before.
+- **No spending on a rebased base:** only `--export-only` runs. A paid run is refused.
+- **Labels:** `MANIFEST.json` gives both digests and describes v0.1 as corrected after an owner-delegated agent review. `summary.json → v01_rebase` and `provenance.json` carry the full record.
+
+**This is model review delegated by the owner, not human certification.** The agent wrote the seven corrections and checked them itself; no second reader has reviewed them, and they are back in the Gold review queue as undecided.
 
 ## New scenarios
 
@@ -340,7 +352,7 @@ Choose a lower `--cap` to spend less. The run then stops earlier and reports the
 If all 20 scenarios and 20,000 messages are present, the release is written to:
 
 - `datasets/v0.2/{dev,test}/`: public conversations and questions, plus a private `identities.jsonl` in each
-- `datasets/v0.2/dev/private/provisional-gold.jsonl`: v0.1 Dev gold unchanged, plus new Dev references
+- `datasets/v0.2/dev/private/provisional-gold.jsonl`: the v0.1 Dev gold as it is on disk, plus new Dev references
 - `datasets/v0.2/MANIFEST.json`: totals, provenance and certification counts, the v0.1 digest, and SHA-256 hashes of the public files
 
 The private records are in `.komembench/production-v02/`:
