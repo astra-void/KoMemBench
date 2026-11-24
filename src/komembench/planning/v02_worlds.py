@@ -10,7 +10,7 @@ from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 
 from komembench.models import AnswerType, Genre, Split
-from komembench.planning.v02 import Person, Story, V02World, WorldSpec
+from komembench.planning.v02 import Person, Phrasing, Story, V02World, WorldSpec
 from komembench.planning.world import EventKind
 
 KST = timezone(timedelta(hours=9))
@@ -24,8 +24,9 @@ def at(year: int, month: int, day: int) -> datetime:
 # Dev 1: university group project (4 speakers, 5 weeks, mostly group chat)
 
 
-def uniproj() -> V02World:
+def uniproj(phrasing: Phrasing = "v0.2") -> V02World:
     spec = WorldSpec(
+        phrasing=phrasing,
         key="uniproj",
         title="도시재생 수업 4조",
         premise="대학 '도시재생과 공동체' 수업 4조가 망원시장 상인 인터뷰를 바탕으로 중간발표와 최종 보고서를 준비한다. 대부분 조 단톡방에서 이야기하고 가끔 개인톡이나 도서관에서 만난다.",
@@ -391,8 +392,9 @@ def uniproj() -> V02World:
 # Dev 2: a family moving house (5 speakers, 7 weeks, family group chat and calls)
 
 
-def moving() -> V02World:
+def moving(phrasing: Phrasing = "v0.2") -> V02World:
     spec = WorldSpec(
+        phrasing=phrasing,
         key="moving",
         title="망원동 이사 준비",
         premise="부모님이 30년 산 연남동 집에서 망원동 아파트로 이사한다. 세 남매가 가족 단톡방 '우리집'과 개인 통화로 짐 정리, 날짜, 물건 나누기를 의논한다.",
@@ -727,8 +729,9 @@ def moving() -> V02World:
 # Dev 3: neighborhood book club (4 speakers, five months, monthly cadence)
 
 
-def bookclub() -> V02World:
+def bookclub(phrasing: Phrasing = "v0.2") -> V02World:
     spec = WorldSpec(
+        phrasing=phrasing,
         key="bookclub",
         title="연희동 목요 독서모임",
         premise="연희동 주민 넷이 한 달에 한 번 모이는 독서모임. 모임 사이에는 단톡방에서 드문드문 이야기한다. 나이 차이가 커서 말투가 서로 다르다.",
@@ -1041,8 +1044,9 @@ def bookclub() -> V02World:
 # Test 1: software startup team (5 speakers, eight weeks, Slack-like channels)
 
 
-def startup() -> V02World:
+def startup(phrasing: Phrasing = "v0.2") -> V02World:
     spec = WorldSpec(
+        phrasing=phrasing,
         key="startup",
         title="핀치랩 모바일팀",
         premise="핀치랩 모바일팀 다섯 명이 결제 화면 개편 릴리즈를 준비하며 장비, 온콜, 회고를 챙긴다. 팀 채널, DM, 허들 통화, 사무실 대면이 섞인다.",
@@ -1462,8 +1466,9 @@ def startup() -> V02World:
 # Test 2: small bakery (4 speakers, ten weeks, owner and part-timers)
 
 
-def bakery() -> V02World:
+def bakery(phrasing: Phrasing = "v0.2") -> V02World:
     spec = WorldSpec(
+        phrasing=phrasing,
         key="bakery",
         title="소금빵집 '밀물'",
         premise="망원동 소금빵집 '밀물'의 사장과 매니저, 아르바이트생 둘이 가게 단톡방과 매장 대화로 근무, 재고, 단체 주문을 챙긴다. 시장 근처에 작은 2호점을 내는 중이다.",
@@ -1811,8 +1816,9 @@ def bakery() -> V02World:
 # Test 3: two old friends in a one-to-one chat (2 speakers, six months)
 
 
-def oldfriends() -> V02World:
+def oldfriends(phrasing: Phrasing = "v0.2") -> V02World:
     spec = WorldSpec(
+        phrasing=phrasing,
         key="oldfriends",
         title="열여덟 해 친구",
         premise="고등학교 때부터 친구인 은채와 다솜이 반년 동안 주고받는 1:1 메신저와 가끔의 통화. 은채는 서울에서 결혼을 준비하고, 다솜은 부산으로 이사해 아이를 키운다. 둘 다 서로에게 편한 반말을 쓴다.",
@@ -2112,8 +2118,9 @@ def oldfriends() -> V02World:
 # Test 4: Jeju trip planning and the trip itself (3 speakers, six weeks)
 
 
-def jeju() -> V02World:
+def jeju(phrasing: Phrasing = "v0.2") -> V02World:
     spec = WorldSpec(
+        phrasing=phrasing,
         key="jeju",
         title="제주 3박 4일",
         premise="대학 동기 셋이 제주 3박 4일 여행을 계획하고 다녀온다. 계획 단계는 단톡방, 여행 중에는 렌터카 안과 숙소 대화가 섞인다. 돈 계산과 숙소, 렌터카 이야기가 많다.",
@@ -2447,8 +2454,9 @@ def jeju() -> V02World:
 # Test 5: webtoon production team (3 speakers, seven weeks, deadline-driven)
 
 
-def webtoon() -> V02World:
+def webtoon(phrasing: Phrasing = "v0.2") -> V02World:
     spec = WorldSpec(
+        phrasing=phrasing,
         key="webtoon",
         title="웹툰 '달빛 세탁소' 제작팀",
         premise="웹툰 '달빛 세탁소'의 글 작가, 그림 작가, 담당 PD가 연재 마감과 단행본 준비를 한다. 대부분 업무 메신저로, 마감 직전엔 통화로 이야기한다.",
@@ -2658,8 +2666,9 @@ def webtoon() -> V02World:
 # Test 6: marine microbiology lab (4 speakers, nine weeks, professor and students)
 
 
-def lab() -> V02World:
+def lab(phrasing: Phrasing = "v0.2") -> V02World:
     spec = WorldSpec(
+        phrasing=phrasing,
         key="lab",
         title="해양미생물 연구실",
         premise="해양미생물 연구실 교수와 대학원생, 학부연구생이 샘플 분석, 장비 예약, 학회 준비를 한다. 연구실 메신저, 랩미팅, 복도 대화가 섞인다.",
@@ -2968,8 +2977,9 @@ def lab() -> V02World:
 # Test 7: apartment community bazaar (5 speakers, six weeks, light mystery)
 
 
-def bazaar() -> V02World:
+def bazaar(phrasing: Phrasing = "v0.2") -> V02World:
     spec = WorldSpec(
+        phrasing=phrasing,
         key="bazaar",
         title="푸른마을 3단지 나눔장터",
         premise="푸른마을 3단지 주민들이 가을 나눔장터를 준비한다. 장터 전날 모금함 열쇠가 사라지는 소동이 있다. 주민 단톡방, 관리사무소 통화, 놀이터 앞 대화가 섞인다.",

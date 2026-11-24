@@ -577,3 +577,52 @@ def test_manifest_label_says_when_v01_was_corrected():
     label = v01_label(V01_REBASES[0])
     assert "7 questions corrected" in label and "conversations unchanged" in label
     assert ".komembench" not in label
+
+
+V02_BUILDERS = (
+    "uniproj",
+    "moving",
+    "bookclub",
+    "startup",
+    "bakery",
+    "oldfriends",
+    "jeju",
+    "webtoon",
+    "lab",
+    "bazaar",
+)
+
+
+def test_v02_plans_stay_frozen_for_the_paid_release(scope):
+    from komembench.io import digest
+
+    worlds, _, _ = scope
+    # The v0.2 release was authorized and generated against these exact plans; question
+    # wording is part of each fingerprint. Changing the shared templates must not move it.
+    assert (
+        digest([w.plan.fingerprint for w in worlds])
+        == "9fe5662695c4019586179a6c61b9e06045316c732300d78a7bd1793318128b58"
+    )
+    assert all(w.spec.phrasing == "v0.2" for w in worlds)
+
+
+def test_revised_phrasing_fixes_wording_without_changing_questions():
+    import re
+
+    from komembench.planning import v02_worlds
+    from komembench.planning.v02 import ATTACH, REVISED_TEMPLATES
+
+    for kind in ("hop_code", "hop_owner", "hop_owner_first", "hop_keeper", "hop_unknown"):
+        for phrasing in REVISED_TEMPLATES[kind]:
+            assert not re.search(r"들고 있|놓인|\|이\} 있는 곳", phrasing), phrasing
+    for name in V02_BUILDERS:
+        before = getattr(v02_worlds, name)().plan.blueprint.questions
+        after = getattr(v02_worlds, name)("revised").plan.blueprint.questions
+        assert [(q.id, q.scene_id, q.facts, q.perspective) for q in before] == [
+            (q.id, q.scene_id, q.facts, q.perspective) for q in after
+        ]
+        for question in after:
+            text = question.text
+            assert not any(f"의 {label}" in text for label, p in ATTACH.items() if p != "의")
+            assert "다들" not in text and "라고 부르는 사람" not in text
+            assert not re.search(r"(\S+)[이가] 들은 \1의 ", text), text

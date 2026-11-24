@@ -424,6 +424,169 @@ def template(kind: str, split: Split, rng: Random) -> str:
 
 
 # ---------------------------------------------------------------------------
+# Revised phrasing. The v0.2 release was generated and paid for with TEMPLATES as they are,
+# and question wording is part of each plan's fingerprint, so the ten v0.2 worlds keep
+# Phrasing "v0.2". Later worlds default to "revised", which fixes what the v0.2 review found:
+# - "X의 [clause]" ("사람의 사는 곳", "창고의 여는 방법") is not Korean; a clause label takes
+#   the particle its verb needs (ATTACH).
+# - "다들 ~라고 부르는" overclaims an alias that may be used once.
+# - "있는 곳/놓인 장소/들고 있는" asserts where a thing physically is; the plan only knows
+#   where it was decided to go and who owns it.
+# - "X가 들은 X의 Y" asks people what they heard about themselves.
+
+Phrasing = Literal["v0.2", "revised"]
+
+REVISED_TEMPLATES: dict[str, tuple[str, str, str, str]] = {
+    **TEMPLATES,
+    "role_fact": (
+        "{title|이라고} 불리는 사람의 {topic|은} 뭐야?",
+        "{title|으로} 통하는 사람의 {topic|은} 무엇인가?",
+        "{title} 호칭으로 불리는 사람의 {topic|은} 무엇인가?",
+        "대화에서 {title|이라고} 불리는 사람의 {topic|은}?",
+    ),
+    "alias_fact": (
+        "{nick|라고} 불리는 사람의 {topic|은} 뭐야?",
+        "{nick} 별명이 붙은 사람의 {topic|은} 무엇인가?",
+        "{nick|라고} 불리게 된 사람의 {topic|은} 무엇인가?",
+        "{nick} 소리를 듣는 사람의 {topic|은} 무엇인가?",
+    ),
+    "recall": (
+        "{topic|은} 뭐였어?",
+        "{topic|으로} 정해진 것은 무엇이었나?",
+        "{topic|은} 무엇이었나?",
+        "{topic|은} 어떤 것이었나?",
+    ),
+    # A modifier before a clause topic ("앞서 나온 미경이 …") would modify the person.
+    "fact_recall": (
+        "{topic|은} 뭐라고 했었어?",
+        "앞서 {topic|은} 무엇이라고 했었나?",
+        "{topic|은} 뭐라고 했지?",
+        "대화에서 {topic|은} 무엇이라고 했나?",
+    ),
+    "secret_value": (
+        "{who} 기준으로 {topic|은} 무엇이라고 알고 있나?",
+        "{who|이} 들은 바로는 {topic|이} 무엇이었나?",
+        "{who|이} 알기로는 {topic|이} 무엇인가?",
+        "{who} 입장에서 {topic|은} 무엇이라고 들었나?",
+    ),
+    "hop_code": (
+        "{item|을} 두기로 한 곳의 {prop|은} 뭐야?",
+        "{item|을} 꺼내러 가려면 알아야 할 {prop|은} 무엇인가?",
+        "{item|을} 지금 두기로 되어 있는 곳의 {prop|은} 무엇인가?",
+        "{item} 보관 장소로 정한 곳의 {prop|은} 무엇인가?",
+    ),
+    "hop_owner": (
+        "{item|을} 지금 가진 사람의 {prop|은} 뭐야?",
+        "{item|의} 지금 주인의 {prop|은}?",
+        "{item|의} 현재 주인의 {prop|은} 무엇인가?",
+        "현재 {item|을} 가진 사람의 {prop|은} 무엇인가?",
+    ),
+    "hop_owner_first": (
+        "{item|을} 원래 갖고 있던 사람의 {prop|은} 뭐야?",
+        "{item|을} 처음 가졌던 사람의 {prop|은}?",
+        "{item|이} 넘어가기 전 주인의 {prop|은} 무엇인가?",
+        "{item|의} 원래 주인의 {prop|은} 무엇인가?",
+    ),
+    "hop_keeper": (
+        "{item|을} 두기로 한 곳을 맡은 사람의 {prop|은} 뭐야?",
+        "{item|이} 보관된 장소 담당자의 {prop|은} 무엇인가?",
+        "{item|을} 두기로 한 곳을 관리하는 사람의 {prop|은} 무엇인가?",
+        "{item} 보관 장소 관리인의 {prop|은}?",
+    ),
+    "hop_unknown": (
+        "{item|을} 두기로 한 곳의 {prop|은} 대화에 나왔어? 나왔다면 뭐야?",
+        "{item|을} 둔 장소의 {prop|을} 알 수 있나? 알면 쓰시오.",
+        "{item|을} 두기로 한 장소의 {prop|이} 확인됐나? 확인됐다면 무엇인가?",
+        "{item} 보관 장소의 {prop|을} 대화만으로 알 수 있나? 가능하면 쓰시오.",
+    ),
+    # A secret about the asker themselves: they said it, they did not hear it.
+    "secret_self": (
+        "{who|이} 직접 밝힌 {topic|은} 무엇이었나?",
+        "{who|이} 스스로 말한 {topic|은} 무엇인가?",
+        "{who|이} 직접 말한 {topic|은} 무엇이었나?",
+        "{who} 본인이 밝힌 {topic|은} 무엇인가?",
+    ),
+}
+
+# The particle a clause label takes from the word before it. A label not listed is a noun
+# phrase and keeps 의 ("사람의 고향", "창고의 출입 비밀번호").
+ATTACH: dict[str, str] = {
+    **dict.fromkeys(
+        (
+            "사는 곳",
+            "사는 동",
+            "쓰는 에디터",
+            "쓰는 태블릿",
+            "하는 알바",
+            "다니는 학교",
+            "키우는 반려동물",
+            "답장하는 시간",
+            "통장 만든 곳",
+            "타고 오는 버스",
+            "새로 산 차",
+            "운전해 본 차",
+            "봉사한 기간",
+            "깎아 준 금액",
+            "낚시 가는 때",
+            "회의 안 잡는 시간",
+            "전화 못 받는 시간",
+            "전화 받는 시간",
+            "바로 연락되는 시간",
+            "연락되는 시간",
+            "통화되는 시간",
+            "작업 가능한 시간",
+            "연락 가능한 시간",
+            "실험 가능한 시간",
+            "일할 수 있는 시간",
+            "올 수 있는 시간",
+            "도울 수 있는 시간",
+            "이야기할 수 있는 시간",
+            "길게 연락할 수 있는 시간",
+            "근무가 안 되는 시간",
+            "일어나는 시간",
+            "연구실 가는 요일",
+            "연구실 나오는 요일",
+            "작업 쉬는 요일",
+            "쉬는 날",
+            "도매시장 가는 날",
+            "출퇴근하는 도시",
+            "요즘 다니는 낚시터",
+            "요즘 빠진 취미",
+            "여는 시간",
+        ),
+        "이",
+    ),
+    **dict.fromkeys(("여는 방법", "관리하는 사람", "쓰는 사람"), "을"),
+    **dict.fromkeys(("쓸 수 있는 칸", "가까운 역"), "에서"),
+    "전화해도 되는 시간": "에게",
+}
+
+
+def attach(text: str) -> str:
+    """Give each clause label in a filled question the particle its verb needs."""
+    for label in sorted(ATTACH, key=len, reverse=True):
+        pattern = re.compile(rf"(\S+)의 {re.escape(label)}")
+        while match := pattern.search(text):
+            fixed = f"{josa(match.group(1), ATTACH[label])} {label}"
+            text = text[: match.start()] + fixed + text[match.end() :]
+    return text
+
+
+def phrase(kind: str, values: dict[str, str], split: Split, rng: Random, phrasing: Phrasing) -> str:
+    """Fill one question. Both phrasings draw the same random choice, so cutoffs match."""
+    pool = [0, 1] if split == Split.DEV else [2, 3]
+    index = rng.choice(pool)
+    if phrasing == "v0.2":
+        return fill(TEMPLATES[kind][index], **values)
+    who, topic = values.get("who"), values.get("topic", "")
+    if kind == "secret_value" and who and topic.startswith(f"{who}의 "):
+        label = topic[len(who) + 2 :]
+        topic = label if label in ATTACH else f"자기 {label}"
+        return fill(REVISED_TEMPLATES["secret_self"][index], **{**values, "topic": topic})
+    return attach(fill(REVISED_TEMPLATES[kind][index], **values))
+
+
+# ---------------------------------------------------------------------------
 # World specification
 
 
@@ -454,6 +617,7 @@ class WorldSpec:
     messages: int
     lengths: tuple[int, int]
     hours: tuple[int, int] = (9, 23)
+    phrasing: Phrasing = "revised"
 
 
 LABELS: dict[str, str] = {
@@ -2191,7 +2355,7 @@ def finalize(story: Story) -> V02World:
     meta: dict[str, QuestionMeta] = {}
     qrng = Random(f"{SEED}:{spec.key}:questions")
     for number, pending in enumerate(story.pending, 1):
-        text = fill(template(pending.kind, spec.split, qrng), **pending.values)
+        text = phrase(pending.kind, pending.values, spec.split, qrng, spec.phrasing)
         qid = f"{story.base}_q{number:03d}_{pending.kind}"
         evidence = (
             []
