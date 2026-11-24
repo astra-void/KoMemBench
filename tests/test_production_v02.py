@@ -274,6 +274,12 @@ def test_v02_export_keeps_v01_and_withholds_unsupported_questions(tmp_path):
     public = (partial / "test" / "questions.jsonl").read_text(encoding="utf-8")
     assert "canonical_answer" not in public and "bucket" not in public
     assert "[웹툰 '달빛 세탁소' 제작팀]" in public
+    # Released records carry no pilot_/v01_/v02_ prefix; the plan keeps its own IDs.
+    assert '"scenario_id":"webtoon"' in public and '"scenario_id":"family"' in public
+    for name in ("questions.jsonl", "conversations.jsonl", "private/identities.jsonl"):
+        text = (partial / "test" / name).read_text(encoding="utf-8")
+        assert '"v01_' not in text and '"v02_' not in text and '"pilot_' not in text
+    assert world.plan.blueprint.scenario_id == "v02_webtoon"
     manifest = json.loads((partial / "MANIFEST.json").read_text(encoding="utf-8"))
     assert not any("private" in path for path in manifest["files"])
     queue = (clean.directory / V02_DIRECTORY / "private" / "review-queue.jsonl").read_text()
@@ -454,6 +460,17 @@ def test_release_reset_keeps_readmes_and_the_example_split(tmp_path):
     assert sorted(p.name for p in tmp_path.iterdir()) == ["README.md", "dev", "examples"]
     assert [p.name for p in (tmp_path / "dev").iterdir()] == ["README.md"]
     assert (tmp_path / "examples" / "questions.jsonl").exists()
+
+
+def test_release_ids_drop_only_the_release_prefix():
+    from komembench.generation.production_v02_export import release_id
+
+    assert release_id("v02_bookclub_m00001") == "bookclub_m00001"
+    assert release_id("v01_family") == "family"
+    assert release_id("pilot_radio_m00001") == "radio_m00001"
+    assert release_id("rad_nari") == "rad_nari"
+    assert release_id("world_v02_x") == "world_v02_x"
+    assert release_id("kmb_q_521972470f40df2259b383c4") == "kmb_q_521972470f40df2259b383c4"
 
 
 def test_v02_release_refuses_the_v01_archive(tmp_path):

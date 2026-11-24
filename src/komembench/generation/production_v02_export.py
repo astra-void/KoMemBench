@@ -1,12 +1,13 @@
 """Materialize the cumulative v0.2 release and audit every new question before retaining it.
 
-v0.1 conversations, questions and references are copied as they are on disk: the release the
-paid run was authorized against, or the one corrected release a recorded ``V01Rebase``
-names. A new question is retained only when the realized dialogue supports it and every automatic check passes.
+v0.1 conversations, questions and references are copied from the archived v0.1 release: the
+release the paid run was authorized against, or the one corrected release a recorded
+``V01Rebase`` names. Only their release-prefixed IDs change (``RELEASE_PREFIX``). A new question is retained only when the realized dialogue supports it and every automatic check passes.
 Retained means *auto-validated*: no new question is human-certified until a reviewer
 signs it off through the review queue written here.
 """
 
+import re
 import shutil
 from collections import Counter
 from dataclasses import asdict
@@ -93,6 +94,79 @@ def reset_release(out: Path) -> None:
                 shutil.rmtree(child)
             else:
                 child.unlink()
+
+
+# Scenario-level ID prefixes that only recorded which release a scenario came from. The owner asked
+# for one dataset without them (2026-11-24), so they are removed from every record the export writes.
+# World plans, fingerprints, the v0.1 archive and private provenance keep the original IDs, so the
+# paid-run scope and its authorization are unchanged.
+RELEASE_PREFIX = re.compile(r"^(?:pilot|v01|v02)_")
+
+
+def release_id(value: str) -> str:
+    return RELEASE_PREFIX.sub("", value)
+
+
+def release_conversation(c: Conversation) -> Conversation:
+    return c.model_copy(
+        update={
+            "scenario_id": release_id(c.scenario_id),
+            "speakers": [s.model_copy(update={"id": release_id(s.id)}) for s in c.speakers],
+            "messages": [
+                m.model_copy(
+                    update={
+                        "id": release_id(m.id),
+                        "speaker_id": release_id(m.speaker_id),
+                        "audience": [release_id(a) for a in m.audience],
+                    }
+                )
+                for m in c.messages
+            ],
+        }
+    )
+
+
+def release_question(q: Question) -> Question:
+    perspective = release_id(q.perspective) if q.perspective else None
+    return q.model_copy(
+        update={"scenario_id": release_id(q.scenario_id), "perspective": perspective}
+    )
+
+
+def release_candidate(c: QuestionCandidate) -> QuestionCandidate:
+    return c.model_copy(
+        update={
+            "required_evidence_ids": [release_id(i) for i in c.required_evidence_ids],
+            "accessible_fact_ids": [release_id(i) for i in c.accessible_fact_ids],
+            "supporting_fact_ids": [release_id(i) for i in c.supporting_fact_ids],
+        }
+    )
+
+
+def release_identity(i: Identity) -> Identity:
+    return i.model_copy(
+        update={
+            "scenario_id": release_id(i.scenario_id),
+            "world_id": release_id(i.world_id),
+            "entity_ids": [release_id(e) for e in i.entity_ids],
+        }
+    )
+
+
+def release_dataset(d: Dataset) -> Dataset:
+    renamed = Dataset(
+        conversations=[release_conversation(c) for c in d.conversations],
+        questions=[release_question(q) for q in d.questions],
+        identities=[release_identity(i) for i in d.identities or []],
+    )
+    before = [c.scenario_id for c in d.conversations] + [
+        m.id for c in d.conversations for m in c.messages
+    ]
+    after = [c.scenario_id for c in renamed.conversations]
+    after += [m.id for c in renamed.conversations for m in c.messages]
+    if len(set(after)) != len(set(before)):
+        raise ValueError("removing release prefixes would merge two IDs")
+    return renamed
 
 
 V01_TEST_REFERENCES = Path(
@@ -451,6 +525,7 @@ def export_v02(
                 *(world_identity(w.plan) for w in complete if w.plan.blueprint.split == split),
             ],
         )
+    split_data = {split: release_dataset(d) for split, d in split_data.items()}
     errors: list[str] = []
     flags: list[str] = []
     for split, dataset in split_data.items():
@@ -494,7 +569,9 @@ def export_v02(
             if q.scenario_id in dev_new
         ),
     ]
-    write_jsonl(out / "dev" / "private" / "provisional-gold.jsonl", dev_gold)
+    write_jsonl(
+        out / "dev" / "private" / "provisional-gold.jsonl", [release_candidate(c) for c in dev_gold]
+    )
     test_refs_path = ledger.directory / V01_TEST_REFERENCES
     test_gold = [
         *(read_jsonl(test_refs_path, QuestionCandidate) if test_refs_path.exists() else []),
@@ -504,7 +581,18 @@ def export_v02(
             if q.scenario_id not in dev_new
         ),
     ]
-    write_jsonl(private / "test-provisional-references.jsonl", test_gold)
+    write_jsonl(
+        private / "test-provisional-references.jsonl", [release_candidate(c) for c in test_gold]
+    )
+    reviews = [
+        r.model_copy(
+            update={
+                "scenario_id": release_id(r.scenario_id),
+                "evidence_ids": [release_id(i) for i in r.evidence_ids],
+            }
+        )
+        for r in reviews
+    ]
     write_jsonl(private / "question-qa.jsonl", reviews)
     queue = sorted(
         reviews,
@@ -660,6 +748,8 @@ def export_v02(
             },
             "v01_release_digest": v01_digest,
             "v01_authorized_digest": rebase.authorized_digest if rebase else v01_digest,
+            "release_ids": "pilot_, v01_ and v02_ prefixes removed from scenario, speaker, "
+            "message, world, entity and fact IDs; private provenance keeps the original IDs",
             "files": file_hashes(out),
         },
     )
