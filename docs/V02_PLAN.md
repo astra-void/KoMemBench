@@ -365,7 +365,9 @@ If all 20 scenarios and 20,000 messages are present, the release is written to:
 - `datasets/dev/private/provisional-gold.jsonl`: the archived v0.1 Dev gold plus new Dev references
 - `datasets/MANIFEST.json`: totals, provenance and certification counts, the v0.1 digest, and SHA-256 hashes of the public files and READMEs
 
-Until 2026-11-24 the release was written to a separate `datasets/v0.2/`. Moving it changed no record: the rebuilt conversations, questions, identities and gold are byte-identical to that release.
+Until 2026-11-24 the release was written to a separate `datasets/v0.2/`. Moving it changed no record: the rebuilt conversations, questions, identities and gold were byte-identical to that release.
+
+The owner then asked for the release prefixes to go as well. The export removes a leading `pilot_`, `v01_` or `v02_` from scenario, speaker, message, world, entity and fact IDs in every record it writes, including the Test references and the QA records (`RELEASE_PREFIX` in `production_v02_export.py`). So `v02_bookclub_m00001` becomes `bookclub_m00001` and `v01_family` becomes `family`. Question IDs are content hashes and never had a prefix. World plans, fingerprints, `plan_question_id`, the v0.1 archive and `provenance.json` keep the original IDs, so the scope hash (`20bab630…`) and the recorded authorization are unchanged. Apart from the IDs, the rebuilt records are identical to the prefixed release. This document still names scenarios and messages by their plan IDs.
 
 The private records are in `.komembench/production-v02/`:
 
