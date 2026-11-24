@@ -447,3 +447,66 @@ def test_release_reset_keeps_the_tracked_readme(tmp_path):
     (tmp_path / "README.md").write_text("# release\n")
     reset_release(tmp_path)
     assert [p.name for p in tmp_path.iterdir()] == ["README.md"]
+
+
+def test_question_reviews_name_planned_questions_and_stay_uncertified(scope):
+    from komembench.generation.v02_question_reviews import QUESTION_REVIEWS
+
+    worlds, _, _ = scope
+    planned = {q.id for w in worlds for q in w.plan.blueprint.questions}
+    assert set(QUESTION_REVIEWS) <= planned
+    for review in QUESTION_REVIEWS.values():
+        assert review.note
+        # A restore must say which automatic reason it overrules; a drop never rewrites text.
+        assert review.verdict != "restore" or review.waive
+        assert review.verdict != "drop" or (review.question is None and review.variants is None)
+
+
+def test_export_applies_question_reviews_without_certifying_them(tmp_path, monkeypatch):
+    from komembench.generation import production_v02_export
+    from komembench.generation.v02_question_reviews import AgentQuestionReview
+
+    world = webtoon()
+    ledger = Ledger(tmp_path)
+    ledger.initialize()
+    accepted, status = run_v02(
+        ledger,
+        MockV02Batch(ledger, world.threads),
+        ledger.directory / V02_DIRECTORY,
+        world.threads,
+        approval(),
+        progress=lambda _: None,
+    )
+    private = ledger.directory / V02_DIRECTORY / "private" / "review-queue.jsonl"
+    partial = ledger.directory / V02_DIRECTORY / "partial" / "test" / "questions.jsonl"
+    release = tmp_path / "release"
+    production_v02_export.export_v02(ROOT, ledger, [world], accepted, status, release=release)
+    before = [json.loads(line) for line in private.read_text(encoding="utf-8").splitlines()]
+    retained = [r for r in before if r["status"] == "retained" and r["bucket"] != "abstention"]
+    fixed, dropped = retained[0], retained[1]
+    reviews = {
+        fixed["plan_question_id"]: AgentQuestionReview(
+            "fix", "clearer wording", question="리뷰로 고친 질문은 무엇인가?"
+        ),
+        dropped["plan_question_id"]: AgentQuestionReview("drop", "unsupported by the dialogue"),
+    }
+    monkeypatch.setattr(production_v02_export, "question_review", reviews.get)
+    summary = production_v02_export.export_v02(
+        ROOT, ledger, [world], accepted, status, release=release
+    )
+
+    after = {
+        r["question_id"]: r
+        for r in map(json.loads, private.read_text(encoding="utf-8").splitlines())
+    }
+    public = [json.loads(line) for line in partial.read_text(encoding="utf-8").splitlines()]
+    texts = {q["question_id"]: q["question"] for q in public}
+    assert texts[fixed["question_id"]].endswith("리뷰로 고친 질문은 무엇인가?")
+    assert dropped["question_id"] not in texts
+    assert after[dropped["question_id"]]["status"] == "withheld"
+    assert after[dropped["question_id"]]["reasons"] == ["agent review: unsupported by the dialogue"]
+    for record in (after[fixed["question_id"]], after[dropped["question_id"]]):
+        assert record["agent_review"]["human_certified"] is False
+        assert record["human_review"] == "required"
+    assert summary["agent_question_reviews"]["applied"] == {"fix:retained": 1, "drop:withheld": 1}
+    assert summary["provenance_counts"]["human_certified_questions"] == 0

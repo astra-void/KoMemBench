@@ -79,6 +79,7 @@ from komembench.generation.production_v02 import (
     V02_MAX_CAP,
     V02Approval,
     check_v02_budget,
+    collect_v02_work,
     preview_v02,
     run_v02,
     v02_entries,
@@ -198,6 +199,16 @@ def run_v02_command(args: argparse.Namespace, ledger: Ledger) -> int:
     elif v02_entries(data):
         raise BudgetError("the original v0.2 authorization must be restored before resuming")
     preview = preview_v02(worlds, threads, data, scope_hash)
+    if getattr(args, "export_only", False):
+        # Rebuild the release from settled results only: no network and no spending.
+        requests, _, accepted, status = collect_v02_work(threads, data, directory)
+        if requests or data.pending:
+            raise BudgetError("v0.2 export-only needs every generated request to be settled")
+        from komembench.generation.production_v02_export import export_v02
+
+        summary = export_v02(root, ledger, worlds, accepted, status)
+        display(summary)
+        return 0 if summary["status"] == "auto_validated_complete" else 2
     if not args.allow_paid:
         display(preview)
         return 0
@@ -1253,6 +1264,11 @@ def parser() -> argparse.ArgumentParser:
     production.add_argument("--prices-checked", type=date.fromisoformat)
     production.add_argument(
         "--cap", type=Decimal, help="v0.2 only: USD authorization, entered once by the owner"
+    )
+    production.add_argument(
+        "--export-only",
+        action="store_true",
+        help="v0.2 only: rebuild the release from settled results without any API call",
     )
     quality = commands.add_parser(
         "pilot-quality", help="report measured outcomes and release gates"

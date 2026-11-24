@@ -34,6 +34,11 @@ from komembench.generation.prompts import (
     PRODUCTION_V02_PROMPT,
     SONNET,
 )
+from komembench.generation.v02_question_reviews import (
+    QUESTION_REVIEWS,
+    REVIEWER,
+    question_review,
+)
 from komembench.io import digest, read_jsonl, write_json, write_jsonl
 from komembench.models import (
     Conversation,
@@ -103,6 +108,8 @@ class QuestionAudit(Record):
     evidence_distance: int | None = None
     difficulty_score: int
     difficulty: Literal["easy", "medium", "hard"]
+    # Model review applied at export; never a human certification.
+    agent_review: dict[str, Any] | None = None
 
 
 def world_identity(world: Plan) -> Identity:
@@ -182,8 +189,19 @@ def audit_world(
     candidates: list[QuestionCandidate] = []
     reviews: list[QuestionAudit] = []
     seen: list[str] = []
-    for spec in blueprint.questions:
-        meta = world.meta[spec.id]
+    for planned in blueprint.questions:
+        meta = world.meta[planned.id]
+        review = question_review(planned.id)
+        spec = planned
+        if review is not None and (review.question or review.variants is not None):
+            spec = planned.model_copy(
+                update={
+                    "text": review.question or planned.text,
+                    "variants": list(review.variants)
+                    if review.variants is not None
+                    else planned.variants,
+                }
+            )
         cutoff = cutoffs[spec.scene_id]
         visible = [
             i
@@ -252,6 +270,10 @@ def audit_world(
         ):
             flags.append("near-duplicate wording in this scenario")
         seen.append(question_sig)
+        if review is not None:
+            reasons = [r for r in reasons if not r.startswith(review.waive)]
+            if review.verdict == "drop":
+                reasons.append(f"agent review: {review.note}")
         score, level = difficulty(world, spec, distance)
         question_id = f"kmb_q_{digest([blueprint.scenario_id, spec.id])[:24]}"
         retained = not reasons and question is not None and candidate is not None
@@ -272,6 +294,16 @@ def audit_world(
                 evidence_distance=distance,
                 difficulty_score=score,
                 difficulty=level,
+                agent_review=(
+                    {
+                        "verdict": review.verdict,
+                        "note": review.note,
+                        "reviewer": REVIEWER,
+                        "human_certified": False,
+                    }
+                    if review is not None
+                    else None
+                ),
             )
         )
         if retained:
@@ -554,6 +586,16 @@ def export_v02(
                 "final_status": status[scene_id].status if scene_id in status else None,
             }
             for scene_id, r in AGENT_REVIEWS.items()
+        },
+        "agent_question_reviews": {
+            "reviewer": REVIEWER,
+            "human_certified": False,
+            "applied": dict(
+                Counter(
+                    f"{r.agent_review['verdict']}:{r.status}" for r in reviews if r.agent_review
+                )
+            ),
+            "planned": len(QUESTION_REVIEWS),
         },
         "local_validation_failures": dict(local_failures.most_common(15)),
         "dataset_review_flags": flags,
