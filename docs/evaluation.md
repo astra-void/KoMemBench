@@ -31,6 +31,14 @@ Reports include `multi_hop_correct` as exact match on answerable questions label
 
 Every evaluation records `scoring_version`. Compare scores only within one version.
 
+**0.3.0** preserves numeric signs and decimal points in text normalization. For
+example, `-1도` no longer matches `1도` or `+1도`. Mathematical Unicode minus and
+full-width minus are normalized to ASCII minus; whitespace between a sign and
+its number is ignored. Ordinary punctuation and Korean NFKC normalization still
+apply. Recompute older scores before comparing them with 0.3.0 results. Signed
+temperature and freezer-location regressions are covered in
+`tests/test_metric_regressions.py`.
+
 **0.2.0** changes these definitions. Each change has a regression test in `tests/test_metric_regressions.py`.
 
 | Change | Before (0.1) | Now (0.2.0) |
