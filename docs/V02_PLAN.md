@@ -2,7 +2,7 @@
 
 v0.2 keeps the v0.1 conversations unchanged and adds ten independent scenarios. Claude Sonnet 5.5 generates all new dialogue. The release has 20 scenarios and 20,000 messages. It retains every v0.1 question, seven of them as corrected after review (see [v0.1 corrections and rebase](#v01-corrections-and-rebase)), and adds the new questions that pass automatic QA.
 
-**Status:** The paid run finished on 2026-11-24. `summary.json` reports `auto_validated_complete`: 20 scenarios, 20,000 messages and 570 questions. Both splits pass `komembench validate` with 0 failed checks. The paid run was authorized against the v0.1 release with digest `5d1c80ea…`. The release was then rebased onto v0.1 with seven corrected questions (digest `9f48cc80…`); no v0.1 conversation changed. Every new question then went through an owner-requested agent review, which changed 105 of them (see [Agent question review](#agent-question-review)). **No v0.2 record is human-certified yet.** See [Results](#results).
+**Status:** The paid run finished on 2026-11-24. `summary.json` reports `auto_validated_complete`: 20 scenarios, 20,000 messages and 570 questions. Both splits pass `komembench validate` with 0 failed checks. The paid run was authorized against the v0.1 release with digest `5d1c80ea…`. The release was then rebased onto v0.1 with seven corrected questions (digest `cd00c0b4…`); no v0.1 conversation changed. Every new question then went through an owner-requested agent review, which changed 105 of them (see [Agent question review](#agent-question-review)). **No v0.2 record is human-certified yet.** See [Results](#results).
 
 ## Results
 
@@ -126,7 +126,7 @@ uv run komembench run-production --version v0.2 --export-only
 ## What is preserved
 
 - The v0.1 release, with its private identities and Dev references, is kept in `.komembench/production-v01/release/{dev,test}/`. v0.2 reads it and never writes it, and neither does anything else in `.komembench/production-v01/`. On 2026-11-24 the owner asked for one combined dataset, so the v0.1 files were moved there unchanged and `datasets/dev` and `datasets/test` became the v0.2 release (see [Outputs](#outputs)).
-- The v0.1 digest still names each file by its original `datasets/<split>/` path, so the archived release has the same digest (`9f48cc80…`) and the recorded authorization and rebase still match.
+- The v0.1 digest still names each file by its original `datasets/<split>/` path, so the archived release keeps the digest it had in `datasets/` (now `cd00c0b4…`, after the second correction below) and the recorded authorization and rebase still match.
 - The scope hash includes a digest of the v0.1 release. If any v0.1 file changes, the recorded v0.2 authorization stops matching and the run refuses to continue. The only exception is a rebase recorded in `V01_REBASES` (below). The export recomputes the digest before and after writing.
 - The v0.1 `run-production` command behaves as before, except that a final v0.1 export now writes to the archive instead of `datasets/`. `--version` defaults to `v0.1`. The v0.1 Gold review (`gold-review`) also reads the archive.
 
@@ -136,11 +136,12 @@ On 2026-11-24 the owner asked the agent (Claude Fable 5.2) to carry out the v0.1
 
 - **What changed in v0.1:** six question wordings (1 Dev, 5 Test) and five references (1 Dev, 4 Test). No conversation, cutoff or perspective changed. Four of the seven named an object that is lost and found several times without saying which time was meant.
 - **Record:** `.komembench/production-v01/validation-audit/corrections/v2/manifest.json` lists every change with its reason and keeps the earlier files. Its `human_approval` is `pending`.
-- **Rebase:** `V01_REBASES` in `production_v02.py` names the authorized digest, the corrected digest and the SHA-256 of that record. With the corrected release on disk, the scope hash is computed from the authorized digest, so the recorded authorization still matches. Any other change to v0.1, or a changed corrections record, is refused as before.
+- **Re-review and second correction:** the owner then asked the agent to review the seven corrected questions again. Five blind sub-agent readers, who were not told what had been changed or why, each read one full dialogue and answered before seeing the reference; the agent compared their reports with its own reading. Six questions were approved and one stayed unsure: in the kitchen scenario the same speaker places a mark on the wall and, later that day, on a shelf, so "where was it attached" had two defensible answers. The owner chose to reword it to ask what the mark depicts rather than exclude it. `corrections/v3/manifest.json` records that change and points back to v2. The counts above are unchanged: it is one of the same seven questions. Another question in that scenario already has the same answer through a different first hop.
+- **Rebase:** `V01_REBASES` in `production_v02.py` has one entry per corrected release (`9f48cc80…` after v2, `cd00c0b4…` after v3). Each names the authorized digest, the corrected digest and the SHA-256 of its record, and only the entry whose corrected release is on disk applies. With the corrected release on disk, the scope hash is computed from the authorized digest, so the recorded authorization still matches. Any other change to v0.1, or a changed corrections record, is refused as before.
 - **No spending on a rebased base:** only `--export-only` runs. A paid run is refused.
 - **Labels:** `MANIFEST.json` gives both digests and describes v0.1 as corrected after an owner-delegated agent review. `summary.json → v01_rebase` and `provenance.json` carry the full record.
 
-**This is model review delegated by the owner, not human certification.** The agent wrote the seven corrections and checked them itself; no second reader has reviewed them, and they are back in the Gold review queue as undecided.
+**This is model review delegated by the owner, not human certification.** The agent wrote the corrections, and the only other readers were sub-agents of the same model. The reworded kitchen question was checked only by the agent that wrote it. The review store now holds 184 agent decisions (all approvals) and no human decision. The public Gold procedure, two independent blind human reviews with adjudication, has not started.
 
 ## New scenarios
 
