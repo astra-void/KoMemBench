@@ -1,7 +1,7 @@
 # KoMemBench evaluation
 
 Evaluation condition is unspecified.
-Scoring implementation version 0.2.0.
+Scoring implementation version 0.3.0.
 The references have not been independently certified by human review. Treat these numbers as provisional measurements, not certified benchmark results.
 12 of 12 questions have a prediction.
 8 predictions supplied evidence.
@@ -19,10 +19,10 @@ The references have not been independently certified by human review. Treat thes
 | unanswerable hallucination | 50.0% (n=2) |
 | over abstention | 0.0% (n=10) |
 | evidence precision | 87.5% (n=8) |
-| evidence recall | 92.9% (n=7) |
-| evidence f1 | 95.2% (n=7) |
-| complete required evidence | 85.7% (n=7) |
-| required evidence coverage all answerable | 60.0% (n=10) |
+| evidence recall | 76.2% (n=7) |
+| evidence f1 | 83.3% (n=7) |
+| complete required evidence | 57.1% (n=7) |
+| required evidence coverage all answerable | 40.0% (n=10) |
 | citation scope violation | 12.5% (n=8) |
 | invalid citation | 0.0% (n=8) |
 | future citation | 0.0% (n=8) |
@@ -35,8 +35,8 @@ The references have not been independently certified by human review. Treat thes
 | character knowledge violation | 33.3% (n=3) |
 | perspective answerability error | 100.0% (n=1) |
 | evidence micro precision | 87.5% (n=8) |
-| evidence micro recall | 63.6% (n=11) |
-| evidence micro f1 | 73.7% (n=19) |
+| evidence micro recall | 46.7% (n=15) |
+| evidence micro f1 | 60.9% (n=23) |
 
 ## By category
 
@@ -45,10 +45,10 @@ The references have not been independently certified by human review. Treat thes
 | character_knowledge † | 2 | 50.0% (n=2) | 50.0% (n=2) | 100.0% (n=1) |
 | correction_contradiction † | 1 | 0.0% (n=1) | 0.0% (n=1) | 100.0% (n=1) |
 | factual_recall † | 2 | 100.0% (n=2) | 100.0% (n=2) | 100.0% (n=1) |
-| multi_hop † | 1 | 100.0% (n=1) | 100.0% (n=1) | 66.7% (n=1) |
-| reference_resolution † | 1 | 100.0% (n=1) | 100.0% (n=1) | 100.0% (n=1) |
+| multi_hop † | 1 | 100.0% (n=1) | 100.0% (n=1) | 50.0% (n=1) |
+| reference_resolution † | 1 | 100.0% (n=1) | 100.0% (n=1) | 66.7% (n=1) |
 | relationship_evolution † | 2 | 100.0% (n=2) | 100.0% (n=2) | 100.0% (n=1) |
-| subject_object_omission † | 1 | 100.0% (n=1) | 100.0% (n=1) | 100.0% (n=1) |
+| subject_object_omission † | 1 | 100.0% (n=1) | 100.0% (n=1) | 66.7% (n=1) |
 | temporal_state † | 1 | 100.0% (n=1) | 100.0% (n=1) | — |
 | unknown † | 1 | 100.0% (n=1) | 100.0% (n=1) | — |
 
@@ -57,42 +57,42 @@ The references have not been independently certified by human review. Treat thes
 | Group | Questions | Exact match | Token F1 | Evidence F1 |
 |---|---:|---:|---:|---:|
 | easy † | 3 | 100.0% (n=3) | 100.0% (n=3) | 100.0% (n=1) |
-| hard † | 2 | 50.0% (n=2) | 50.0% (n=2) | 66.7% (n=1) |
-| medium † | 7 | 85.7% (n=7) | 85.7% (n=7) | 100.0% (n=5) |
+| hard † | 2 | 50.0% (n=2) | 50.0% (n=2) | 50.0% (n=1) |
+| medium † | 7 | 85.7% (n=7) | 85.7% (n=7) | 86.7% (n=5) |
 
 ## By reasoning depth
 
 | Group | Questions | Exact match | Token F1 | Evidence F1 |
 |---|---:|---:|---:|---:|
 | 0 † | 2 | 50.0% (n=2) | 50.0% (n=2) | — |
-| 1 † | 9 | 88.9% (n=9) | 88.9% (n=9) | 100.0% (n=6) |
-| 2 † | 1 | 100.0% (n=1) | 100.0% (n=1) | 66.7% (n=1) |
+| 1 † | 9 | 88.9% (n=9) | 88.9% (n=9) | 88.9% (n=6) |
+| 2 † | 1 | 100.0% (n=1) | 100.0% (n=1) | 50.0% (n=1) |
 
 ## By distance group
 
 | Group | Questions | Exact match | Token F1 | Evidence F1 |
 |---|---:|---:|---:|---:|
-| 0–49 | 10 | 90.0% [59.6%, 98.2%] (n=10) | 90.0% (n=10) | 95.2% (n=7) |
+| 0–49 | 10 | 90.0% [59.6%, 98.2%] (n=10) | 90.0% (n=10) | 83.3% (n=7) |
 | unavailable † | 2 | 50.0% (n=2) | 50.0% (n=2) | — |
 
 ## By scenario id
 
 | Group | Questions | Exact match | Token F1 | Evidence F1 |
 |---|---:|---:|---:|---:|
-| ex_friends | 12 | 83.3% [55.2%, 95.3%] (n=12) | 83.3% (n=12) | 95.2% (n=7) |
+| ex_friends | 12 | 83.3% [55.2%, 95.3%] (n=12) | 83.3% (n=12) | 83.3% (n=7) |
 
 ## By answerability
 
 | Group | Questions | Exact match | Token F1 | Evidence F1 |
 |---|---:|---:|---:|---:|
-| answerable | 10 | 90.0% [59.6%, 98.2%] (n=10) | 90.0% (n=10) | 95.2% (n=7) |
+| answerable | 10 | 90.0% [59.6%, 98.2%] (n=10) | 90.0% (n=10) | 83.3% (n=7) |
 | unanswerable † | 2 | 50.0% (n=2) | 50.0% (n=2) | — |
 
 ## By view
 
 | Group | Questions | Exact match | Token F1 | Evidence F1 |
 |---|---:|---:|---:|---:|
-| character † | 3 | 66.7% (n=3) | 66.7% (n=3) | 100.0% (n=2) |
-| world † | 9 | 88.9% (n=9) | 88.9% (n=9) | 93.3% (n=5) |
+| character † | 3 | 66.7% (n=3) | 66.7% (n=3) | 83.3% (n=2) |
+| world † | 9 | 88.9% (n=9) | 88.9% (n=9) | 83.3% (n=5) |
 
 Brackets show a 95% question-level Wilson interval when n ≥ 10. † marks groups with fewer than 10 questions; do not compare them as rates. Intervals do not model correlation within scenarios.

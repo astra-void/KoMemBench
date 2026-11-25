@@ -57,7 +57,8 @@ def test_normalized_korean_answers_and_separate_scores():
     assert rows["ex_q_chain"]["answer_exact"]
     assert rows["ex_q_chain"]["multi_hop_correct"]
     assert not rows["ex_q_chain"]["complete_required_evidence"]
-    assert rows["ex_q_chain"]["evidence_recall"] == 0.5
+    # The example now requires the omitted addressee's context as well as both facts.
+    assert rows["ex_q_chain"]["evidence_recall"] == pytest.approx(1 / 3)
     assert rows["ex_q_early_private"]["knowledge_visibility_violation"]
     assert rows["ex_q_early_private"]["perspective_answerability_error"]
     assert rows["ex_q_early_private"]["character_knowledge_compliant"] is False

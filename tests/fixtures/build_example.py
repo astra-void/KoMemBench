@@ -11,6 +11,15 @@ from komembench.validation.alignment import Draft, DraftMessage, SceneReview, dr
 
 ROOT = Path(__file__).resolve().parents[2]
 
+# Resolve omitted addressees, the workshop antecedent and the pair's acceptance.
+# These are scripted fixture annotations, never manufactured human reviews.
+EXAMPLE_SUPPLEMENTAL = {
+    "ex_q_owner_now": ["ex_friends_m00014"],
+    "ex_q_chain": ["ex_friends_m00014"],
+    "ex_q_early_known": ["ex_friends_m00008"],
+    "ex_q_pair_before": ["ex_friends_m00018"],
+}
+
 
 def fixture() -> tuple[Plan, dict[str, Draft], dict[str, SceneReview]]:
     plan = plan_blueprint(ROOT / "generation/blueprints/friendship.yaml", 42)
@@ -45,7 +54,9 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     plan, drafts, reviews = fixture()
-    dataset, provenance = assembled(plan, drafts, reviews, source="hand-authored")
+    dataset, provenance = assembled(
+        plan, drafts, reviews, source="hand-authored", supplemental=EXAMPLE_SUPPLEMENTAL
+    )
     review = QuestionReview(
         artifact_hash=artifact_hash(dataset, provenance),
         reviewer="repository example fixture author",

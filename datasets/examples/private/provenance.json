@@ -37,21 +37,30 @@
   "scene_quality": [
     {
       "scene_id": "ex_setup",
-      "checks_passed": 80,
+      "checks_passed": 87,
       "errors": [],
-      "review_flags": []
+      "review_flags": [
+        "ex_ev_first_date: establish referent 옥상 상영회 from eligible context",
+        "ex_ev_secret: establish referent 은행나무 공방 from eligible context"
+      ]
     },
     {
       "scene_id": "ex_changes",
-      "checks_passed": 76,
+      "checks_passed": 86,
       "errors": [],
-      "review_flags": []
+      "review_flags": [
+        "ex_ev_correct: establish referent 옥상 상영회 from eligible context",
+        "ex_ev_transfer: establish referent 준호 from eligible context"
+      ]
     },
     {
       "scene_id": "ex_return",
-      "checks_passed": 72,
+      "checks_passed": 76,
       "errors": [],
-      "review_flags": []
+      "review_flags": [
+        "ex_ev_disclose: establish referent 은행나무 공방 from eligible context",
+        "ex_ev_end_pair: establish referent 예지 from eligible context"
+      ]
     }
   ],
   "scene_reviews": {
@@ -79,12 +88,12 @@
   },
   "validation_status": "passed",
   "dataset_quality": {
-    "checks_passed": 177,
+    "checks_passed": 181,
     "errors": [],
     "review_flags": []
   },
   "question_review": {
-    "artifact_hash": "324ab2b56329351b06e2b5b60635f4b012ad802ee75601a822b0866e6940ab5f",
+    "artifact_hash": "51a49d8ce8197ba4c1e5bf7a94394f36604615400a13840378e03a7b94dbf9dd",
     "reviewer": "repository example fixture author",
     "reviewer_kind": "fixture_author",
     "notes": "Verified against the scripted evidence and deterministic timeline.",

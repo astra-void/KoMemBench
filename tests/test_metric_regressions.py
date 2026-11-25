@@ -6,14 +6,43 @@ import json
 import pytest
 from fixtures.build_example import ROOT
 
-from komembench.evaluation.metrics import SCORING_VERSION, evaluate
+from komembench.evaluation.metrics import SCORING_VERSION, answer_scores, evaluate, normalize
 from komembench.io import read_jsonl
-from komembench.models import Submission
+from komembench.models import QuestionCandidate, Submission
 from komembench.reporting.markdown import render
 from komembench.reporting.public import assert_public, redact
 from komembench.validation.dataset import load_dataset, validate_dataset
 
 EXAMPLE = ROOT / "datasets/examples"
+
+
+@pytest.mark.parametrize("suffix", ["도", "°C", "도 냉동고 B칸"])
+@pytest.mark.parametrize("number", ["22", "80", "0.5", "22.5"])
+def test_signed_temperatures_never_accept_the_opposite_sign(number, suffix):
+    gold = QuestionCandidate(
+        question_id="temperature",
+        answer_type="text",
+        canonical_answer=f"-{number}{suffix}",
+        variants=[f"영하 {number}{suffix}"],
+        category="factual_recall",
+        difficulty="easy",
+        reasoning_depth=1,
+        answerable=True,
+        required_evidence_ids=["temperature_message"],
+    )
+    assert answer_scores(f"-{number}{suffix}", gold)[0]
+    assert answer_scores(f"−{number}{suffix}", gold)[0]
+    assert answer_scores(f"－{number}{suffix}", gold)[0]
+    assert answer_scores(f"- {number}{suffix}", gold)[0]
+    assert not answer_scores(f"{number}{suffix}", gold)[0]
+    assert not answer_scores(f"+{number}{suffix}", gold)[0]
+    assert not answer_scores(f"영상 {number}{suffix}", gold)[0]
+
+
+def test_numeric_decimal_and_sign_survive_punctuation_normalization():
+    assert normalize("−22.5℃") == normalize("-22.5°C")
+    assert normalize("-22.5도") != normalize("-225도")
+    assert normalize("-22.5도") != normalize("+22.5도")
 
 
 def rows_for(data, submissions, **kwargs):

@@ -22,7 +22,11 @@ from komembench.validation.dataset import Dataset, validate_dataset
 
 def normalize(value: str) -> str:
     text = unicodedata.normalize("NFKC", value).casefold()
-    return " ".join(re.findall(r"[^\W_]+", text))
+    # A numeric sign is meaning, not punctuation: -22°C must never equal +22°C.
+    # NFKC covers full-width signs; U+2212 is the mathematical minus sign.
+    text = text.replace("\N{MINUS SIGN}", "-")
+    text = re.sub(r"([+-])\s+(?=\d)", r"\1", text)
+    return " ".join(re.findall(r"[+-]?\d+(?:\.\d+)?[^\W_]*|[^\W_]+", text))
 
 
 def normalized_value(kind: AnswerType, value: AnswerValue) -> str | int | tuple[str, ...]:
@@ -81,7 +85,7 @@ def wilson(correct: int, size: int) -> list[float] | None:
     return [max(0.0, center - half), min(1.0, center + half)]
 
 
-SCORING_VERSION = "0.2.0"
+SCORING_VERSION = "0.3.0"
 """Bump on any change that can alter a score. See docs/evaluation.md#scoring-versions."""
 
 METRICS = (

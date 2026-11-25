@@ -53,7 +53,12 @@ def test_example_chain_collapses_because_final_relation_is_unique(example, plan,
     codes = {f["code"] for f in chain["flags"]}
     assert "final_relation_unambiguous" in codes
     assert chain["minimal_sufficient_sets"] == [["ex_friends_m00004", "ex_friends_m00015"]]
-    assert {row["status"] for row in chain["leave_one_out"]} == {"necessary_lexically"}
+    # The lexical auditor does not model the "네" addressee resolved by turn 14.
+    assert {row["removed_id"]: row["status"] for row in chain["leave_one_out"]} == {
+        "ex_friends_m00004": "necessary_lexically",
+        "ex_friends_m00014": "redundant_within_required",
+        "ex_friends_m00015": "necessary_lexically",
+    }
     assert result["summary"]["declared_multi_hop_invalid"] == 1
     # Single-fact questions keep depth one and are not flagged.
     assert rows["ex_q_workshop"]["verdict"] == "pass"

@@ -21,6 +21,7 @@ from typing import Any, Literal
 from pydantic import Field
 
 from komembench.generation.budget import Ledger
+from komembench.generation.gold_corrections import apply_gold_corrections, correction_summary
 from komembench.generation.production import LocalDecision
 from komembench.generation.production_export import V01_RELEASE
 from komembench.generation.production_v02 import (
@@ -197,6 +198,7 @@ class QuestionAudit(Record):
     difficulty: Literal["easy", "medium", "hard"]
     # Model review applied at export; never a human certification.
     agent_review: dict[str, Any] | None = None
+    gold_correction: dict[str, Any] | None = None
 
 
 def world_identity(world: Plan) -> Identity:
@@ -526,6 +528,32 @@ def export_v02(
             ],
         )
     split_data = {split: release_dataset(d) for split, d in split_data.items()}
+    dev_new = {c.scenario_id for c in new_conversations if c.split == Split.DEV}
+    test_refs_path = ledger.directory / V01_TEST_REFERENCES
+    split_gold = {
+        Split.DEV: [
+            *read_jsonl(base / "dev" / "private" / "provisional-gold.jsonl", QuestionCandidate),
+            *(
+                c
+                for c, q in zip(new_candidates, new_questions, strict=True)
+                if q.scenario_id in dev_new
+            ),
+        ],
+        Split.TEST: [
+            *(read_jsonl(test_refs_path, QuestionCandidate) if test_refs_path.exists() else []),
+            *(
+                c
+                for c, q in zip(new_candidates, new_questions, strict=True)
+                if q.scenario_id not in dev_new
+            ),
+        ],
+    }
+    split_gold = {
+        split: [release_candidate(c) for c in candidates]
+        for split, candidates in split_gold.items()
+    }
+    split_data, split_gold, corrections = apply_gold_corrections(root, split_data, split_gold)
+    correction_info = correction_summary(corrections)
     errors: list[str] = []
     flags: list[str] = []
     for split, dataset in split_data.items():
@@ -560,30 +588,8 @@ def export_v02(
         write_jsonl(out / split.value / "conversations.jsonl", dataset.conversations)
         write_jsonl(out / split.value / "questions.jsonl", dataset.questions)
         write_jsonl(out / split.value / "private" / "identities.jsonl", dataset.identities or [])
-    dev_new = {c.scenario_id for c in new_conversations if c.split == Split.DEV}
-    dev_gold = [
-        *read_jsonl(base / "dev" / "private" / "provisional-gold.jsonl", QuestionCandidate),
-        *(
-            c
-            for c, q in zip(new_candidates, new_questions, strict=True)
-            if q.scenario_id in dev_new
-        ),
-    ]
-    write_jsonl(
-        out / "dev" / "private" / "provisional-gold.jsonl", [release_candidate(c) for c in dev_gold]
-    )
-    test_refs_path = ledger.directory / V01_TEST_REFERENCES
-    test_gold = [
-        *(read_jsonl(test_refs_path, QuestionCandidate) if test_refs_path.exists() else []),
-        *(
-            c
-            for c, q in zip(new_candidates, new_questions, strict=True)
-            if q.scenario_id not in dev_new
-        ),
-    ]
-    write_jsonl(
-        private / "test-provisional-references.jsonl", [release_candidate(c) for c in test_gold]
-    )
+    write_jsonl(out / "dev" / "private" / "provisional-gold.jsonl", split_gold[Split.DEV])
+    write_jsonl(private / "test-provisional-references.jsonl", split_gold[Split.TEST])
     reviews = [
         r.model_copy(
             update={
@@ -593,6 +599,52 @@ def export_v02(
         )
         for r in reviews
     ]
+    if corrections is not None:
+        corrected = {entry.question_id: entry for entry in corrections.corrections}
+        gold_by_id = {c.question_id: c for candidates in split_gold.values() for c in candidates}
+        question_by_id = {q.question_id: q for d in split_data.values() for q in d.questions}
+        message_turns = {
+            m.id: m.turn for d in split_data.values() for c in d.conversations for m in c.messages
+        }
+        for record in reviews:
+            if record.question_id not in corrected:
+                continue
+            candidate = gold_by_id[record.question_id]
+            question = question_by_id[record.question_id]
+            old_distance = record.evidence_distance
+            record.evidence_ids = candidate.required_evidence_ids
+            record.evidence_distance = (
+                question.evaluation_turn - max(message_turns[i] for i in record.evidence_ids)
+                if record.evidence_ids
+                else None
+            )
+            record.difficulty = candidate.difficulty
+            record.gold_correction = {
+                "version": corrections.version,
+                "reviewer": corrections.reviewer,
+                "human_certified": False,
+                "findings": corrected[record.question_id].findings,
+                "note": corrected[record.question_id].note,
+            }
+            if candidate.category.value != "multi_hop" and record.bucket == "multi_hop":
+                original = next(c for c in new_candidates if c.question_id == record.question_id)
+                old_band = (
+                    2
+                    if old_distance is not None and old_distance >= 400
+                    else int(old_distance is not None and old_distance >= 150)
+                )
+                distance = record.evidence_distance
+                new_band = (
+                    2
+                    if distance is not None and distance >= 400
+                    else int(distance is not None and distance >= 150)
+                )
+                record.difficulty_score += (
+                    2 * (candidate.reasoning_depth - original.reasoning_depth) + new_band - old_band
+                )
+                record.bucket = "temporal_correction"
+                record.skills = ["B"]
+                record.kind = "state_before"
     write_jsonl(private / "question-qa.jsonl", reviews)
     queue = sorted(
         reviews,
@@ -605,6 +657,7 @@ def export_v02(
             "specification": SPECIFICATION,
             "v01_release_digest": v01_digest,
             "v01_rebase": asdict(rebase) if rebase else None,
+            "gold_corrections": correction_info,
             "world_plan_hashes": {w.plan.blueprint.scenario_id: w.plan.fingerprint for w in worlds},
             "thread_plan_hashes": {
                 w.plan.blueprint.scenario_id: [t.fingerprint for t in w.threads] for w in worlds
@@ -631,6 +684,7 @@ def export_v02(
         for issue in LocalDecision.model_validate_json(path.read_bytes()).issues:
             local_failures[issue.split(": ", 1)[-1][:60]] += 1
     summary = {
+        "gold_corrections": correction_info,
         "specification": SPECIFICATION,
         "status": "auto_validated_complete" if final and not blockers else "blocked_partial",
         "release_directory": str(out),
@@ -748,6 +802,7 @@ def export_v02(
             },
             "v01_release_digest": v01_digest,
             "v01_authorized_digest": rebase.authorized_digest if rebase else v01_digest,
+            "gold_corrections": correction_info,
             "release_ids": "pilot_, v01_ and v02_ prefixes removed from scenario, speaker, "
             "message, world, entity and fact IDs; private provenance keeps the original IDs",
             "files": file_hashes(out),
