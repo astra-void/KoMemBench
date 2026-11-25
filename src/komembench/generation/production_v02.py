@@ -455,6 +455,8 @@ class V01Rebase:
 
 # The owner asked for the v0.1 Gold agent review (2026-11-24), approved applying its seven
 # question corrections to v0.1, and then asked for v0.2 to be rebased onto the corrected release.
+# Each later correction adds an entry: only the entry whose corrected release is on disk applies,
+# and every entry starts from the release the paid run was authorized against.
 V01_REBASES: tuple[V01Rebase, ...] = (
     V01Rebase(
         authorized_digest="5d1c80ea7770ad43c1a9cfb094ae288e74f51f66f160a18c7a20f9973431e7ed",
@@ -465,6 +467,18 @@ V01_REBASES: tuple[V01Rebase, ...] = (
         note="Seven v0.1 questions corrected after the owner-delegated agent Gold review "
         "(Claude Fable 5.2, 2026-11-24): wording, references or required evidence. No "
         "conversation changed. The corrections are not human-certified.",
+    ),
+    # The agent re-review of those seven left one unsure; the owner chose to reword it again.
+    V01Rebase(
+        authorized_digest="5d1c80ea7770ad43c1a9cfb094ae288e74f51f66f160a18c7a20f9973431e7ed",
+        corrected_digest="cd00c0b4f9177f7e16b367f8813e9d7e5738d7e0dc17fe4208c58bc11a779d9d",
+        corrections=".komembench/production-v01/validation-audit/corrections/v3/manifest.json",
+        corrections_sha256="d6d291a6b9b89b9696e321f2500c1ea0ff0b741f2900de212a3ecfc7307eecbc",
+        questions_changed=7,
+        note="Seven v0.1 questions corrected after the owner-delegated agent Gold review "
+        "(Claude Fable 5.2, 2026-11-24): wording, references or required evidence. One of the "
+        "seven was reworded a second time after the agent re-review. No conversation changed. "
+        "The corrections are not human-certified.",
     ),
 )
 

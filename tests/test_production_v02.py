@@ -607,9 +607,19 @@ def test_manifest_label_says_when_v01_was_corrected():
     from komembench.generation.production_v02_export import v01_label
 
     assert v01_label(None).startswith("unchanged from the v0.1 release")
-    label = v01_label(V01_REBASES[0])
-    assert "7 questions corrected" in label and "conversations unchanged" in label
-    assert ".komembench" not in label
+    for rebase in V01_REBASES:
+        label = v01_label(rebase)
+        assert "7 questions corrected" in label and "conversations unchanged" in label
+        assert ".komembench" not in label
+
+
+def test_every_recorded_rebase_starts_from_the_authorized_v01_release():
+    from komembench.generation.production_v02 import V01_REBASES
+
+    assert len({rebase.authorized_digest for rebase in V01_REBASES}) == 1
+    corrected = [rebase.corrected_digest for rebase in V01_REBASES]
+    assert len(set(corrected)) == len(corrected)
+    assert V01_REBASES[0].authorized_digest not in corrected
 
 
 V02_BUILDERS = (
