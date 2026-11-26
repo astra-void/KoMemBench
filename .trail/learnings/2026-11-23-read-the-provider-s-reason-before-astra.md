@@ -11,7 +11,7 @@ src: agent
 touches:
   - README.md
   - datasets/v0.2/README.md
-  - docs/V02_PLAN.md
+  - docs/PRODUCTION.md
   - docs/dataset-card.md
   - docs/generation.md
   - docs/methodology.md

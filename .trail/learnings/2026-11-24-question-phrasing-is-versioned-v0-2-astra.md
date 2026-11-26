@@ -11,7 +11,7 @@ replaces: l-779198e7
 src: agent
 touches:
   - datasets/v0.2/README.md
-  - docs/V02_PLAN.md
+  - docs/PRODUCTION.md
   - docs/dataset-card.md
   - src/komembench/cli.py
   - src/komembench/generation/production_v02.py

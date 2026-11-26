@@ -12,15 +12,15 @@ Scene generation receives a compact state and proposed events. Automatic alignme
 
 Questions and canonical answers derive from the world, but a question's declared `reasoning_depth` only counts its structured facts. Set and count operations aggregate facts rather than chain them. A follow chain requires its earlier hop only if the later hop's relation is ambiguous without it. `audit-reasoning` checks this against the world state and the realized dialogue, and reports an empirical depth upper bound beside the declared depth. A chain should join facts realized in distinct turns, with at least one competing fact for each later hop, and with no permitted turn that restates the anchor and answer together. [Validated reasoning depth](evaluation.md#validated-reasoning-depth)
 
-## v0.2 world planning
+## Storyline world planning
 
-v0.2 worlds are authored in Python recipes (`planning/v02_worlds.py`) on top of the same World State model. Each world is a set of storylines whose scenes are interleaved by timestamp. Corrections and disclosures stay inside one storyline, while multi-hop questions must join facts from different storylines. Questions are generated from fixed phrasing pools with particle-correct Korean (josa) templates. Dev and Test draw disjoint phrasings. Bucket, skills, planned hops and difficulty stay in private metadata. The export withholds any question that the realized dialogue does not support, as well as:
+The ten worlds of the second generation run are authored in Python recipes (`planning/v02_worlds.py`) on top of the same World State model. Each world is a set of storylines whose scenes are interleaved by timestamp. Corrections and disclosures stay inside one storyline, while multi-hop questions must join facts from different storylines. Questions are generated from fixed phrasing pools with particle-correct Korean (josa) templates. Dev and Test draw disjoint phrasings. Bucket, skills, planned hops and difficulty stay in private metadata. The export withholds any question that the realized dialogue does not support, as well as:
 
 - multi-hop questions answerable from one message
 - abstention questions whose hidden value is visible before the cutoff
 - Korean-context questions whose nickname or title never appears
 
-[v0.2 plan](V02_PLAN.md)
+[Production plan](PRODUCTION.md)
 
 ## Korean phenomena
 

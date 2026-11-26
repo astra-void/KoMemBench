@@ -64,7 +64,7 @@ uv run komembench gold-review
 uv run komembench gold-review --check-only
 ```
 
-v0.1 공개 파일은 v0.2 통합 릴리스가 `datasets/dev`와 `datasets/test`를 차지한 뒤로 `.komembench/production-v01/release/`에 그대로 보관되며, 이 검토는 그 보관본을 읽습니다. 현재 Dev 답안은 `.komembench/production-v01/release/dev/private/provisional-gold.jsonl`의 후속 근거 수정을 포함하며, Test 답안은 `.komembench/production-v01/validation-audit/reviewed/test/provisional-references.jsonl`에서 읽습니다. 공개 질문은 보관된 감사 대상 질문과 일치해야 합니다. 기존 장면 감사의 후속 확인 표시도 우선순위에 반영하되, 제한 없는 감사 메모를 화면에 그대로 노출하지 않습니다.
+첫 번째 생성 실행의 공개 파일은 통합 데이터셋이 `datasets/dev`와 `datasets/test`를 차지한 뒤로 `.komembench/production-v01/release/`에 그대로 보관되며, 이 검토는 그 보관본을 읽습니다. 현재 Dev 답안은 `.komembench/production-v01/release/dev/private/provisional-gold.jsonl`의 후속 근거 수정을 포함하며, Test 답안은 `.komembench/production-v01/validation-audit/reviewed/test/provisional-references.jsonl`에서 읽습니다. 공개 질문은 보관된 감사 대상 질문과 일치해야 합니다. 기존 장면 감사의 후속 확인 표시도 우선순위에 반영하되, 제한 없는 감사 메모를 화면에 그대로 노출하지 않습니다.
 
 ## 비공개 자료와 공개 Gold 인증
 

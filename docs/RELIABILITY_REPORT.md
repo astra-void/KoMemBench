@@ -1,4 +1,4 @@
-# KoMemBench v0.1 reliability report
+# KoMemBench reliability report (first-run questions)
 
 This pass audited the scorer, the question labels and the dialogue, then added tooling that measures validity instead of assuming it. No gold answer was rewritten and no question was removed. No paid API request was made. All results below come from offline runs on 2026-11-23 against the provisional Dev and Test references. None of these references is independently certified.
 
@@ -6,7 +6,7 @@ This pass audited the scorer, the question labels and the dialogue, then added t
 
 | # | Issue | Evidence | Status |
 |---|---|---|---|
-| 1 | **Declared multi-hop depth is not real depth.** `reasoning_depth` counts facts. In every v0.1 chain, no other fact shares the final hop's relation, so the bridge hop is unnecessary. | 4/4 Dev and 12/12 Test multi-hop questions have an empirical depth bound of 1. For 4/4 Dev and 11/12 Test items, BM25 given only the question also ranks an answer-bearing turn above every competing turn. The earlier manual Dev review in [DEV_EVALUATION_REPORT.md](DEV_EVALUATION_REPORT.md) found the same shortcuts. | Detected and flagged. The labels stay unchanged and need regeneration. |
+| 1 | **Declared multi-hop depth is not real depth.** `reasoning_depth` counts facts. In every first-run chain, no other fact shares the final hop's relation, so the bridge hop is unnecessary. | 4/4 Dev and 12/12 Test multi-hop questions have an empirical depth bound of 1. For 4/4 Dev and 11/12 Test items, BM25 given only the question also ranks an answer-bearing turn above every competing turn. The earlier manual Dev review in [DEV_EVALUATION_REPORT.md](DEV_EVALUATION_REPORT.md) found the same shortcuts. | Detected and flagged. The labels stay unchanged and need regeneration. |
 | 2 | **The example chain has the same flaw.** Only one character has a workshop, so `ex_q_chain` needs no owner lookup. | `audit-reasoning` on `datasets/examples` | Flagged as `invalid_multi_hop` |
 | 3 | **A future citation shadowed the audience check.** A cited turn after the cutoff that the character never heard was not counted as a visibility violation. | `test_future_and_inaccessible_states_are_not_mutually_exclusive` | Fixed in scoring 0.2.0 |
 | 4 | **`character_knowledge_violation` ignored future citations**, while `character_knowledge_compliant` counted them. The two metrics could disagree on the same row. | `test_future_citation_is_a_knowledge_violation_for_a_character` and `test_compliance_is_exactly_the_negation_of_violation` | Fixed. They are now exact negations with equal availability. |
@@ -86,7 +86,7 @@ The reviewer confirmed memory-harness isolation, bootstrap and McNemar arithmeti
 
 ## Methodological impact
 
-Category scores labeled multi-hop in v0.1 measure single-hop retrieval of a less salient fact, not chained reasoning. Scorer 0.1 could understate character-knowledge violations and could report over-abstention as a knowledge failure. Rescoring the stored Dev predictions changed no headline number, but earlier and later reports must state their scoring version. The high rank-1 lexical retrievability means that the full-context versus memory gap partly measures fact salience. Report results per category and by distance, and do not treat aggregates as general memory ability.
+Category scores labeled multi-hop in the first run measure single-hop retrieval of a less salient fact, not chained reasoning. Scorer 0.1 could understate character-knowledge violations and could report over-abstention as a knowledge failure. Rescoring the stored Dev predictions changed no headline number, but earlier and later reports must state their scoring version. The high rank-1 lexical retrievability means that the full-context versus memory gap partly measures fact salience. Report results per category and by distance, and do not treat aggregates as general memory ability.
 
 ## Recommended next steps
 

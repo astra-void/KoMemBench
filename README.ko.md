@@ -21,7 +21,7 @@ uv run komembench report --input results/example-evaluation.json
 
 오프라인 예제에는 창작 대화 30개 발화와 질문 12개가 들어 있습니다. 예제 정답은 재현을 위해 함께 제공합니다. 파일럿 드라이런은 두 시나리오의 발화 300개를 계획하며 다섯 단계의 요청 미리보기와 비용 예측을 `results/pilot-dry-run/`에 기록합니다. 이 명령들은 API 키 없이 실행됩니다.
 
-v0.1 Dev 데이터가 있는 작업 공간에서 `uv run komembench dev-baseline`을 실행하면 검토를 거친 잠정 문항 55개에 대해 전체 문맥과 무기억 조건을 비교할 수 있습니다. [Dev 기준선 실행 방법과 입력 규격](docs/evaluation.md#provisional-v01-dev-baselines)
+Dev 데이터가 있는 작업 공간에서 `uv run komembench dev-baseline`을 실행하면 Dev 잠정 문항 168개에 대해 전체 문맥과 무기억 조건을 비교할 수 있습니다. [Dev 기준선 실행 방법과 입력 규격](docs/evaluation.md#provisional-dev-baselines)
 
 ## 신뢰도 점검
 
@@ -33,7 +33,7 @@ v0.1 Dev 데이터가 있는 작업 공간에서 `uv run komembench dev-baseline
 - `komembench compare`: 짝지은 비교와 버전 간 회귀를 보고하며 유의성은 주장하지 않습니다.
 - `evaluate --public`: 공개하기 전에 문항별 결과를 제외합니다.
 
-v0.1 정답은 아직 잠정본이며 어떤 점수도 독립 인증을 받지 않았습니다. 점검 결과 v0.1에서 다중 추론으로 표시된 문항은 모두 한 단계 검색으로 풀립니다. [신뢰도 보고서(영문)](docs/RELIABILITY_REPORT.md)
+정답은 아직 잠정본이며 어떤 점수도 독립 인증을 받지 않았습니다. 점검 결과 다중 추론으로 표시된 109문항 중 92문항이 한 단계 검색으로 풀려, 지금은 `factual_recall`로 분류합니다. [신뢰도 보고서(영문)](docs/RELIABILITY_REPORT.md)
 
 ## 제출 형식
 

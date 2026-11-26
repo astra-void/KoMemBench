@@ -9,7 +9,7 @@ scope: repo
 status: active
 src: agent
 touches:
-  - docs/V02_PLAN.md
+  - docs/PRODUCTION.md
   - src/komembench/generation/v02_question_reviews.py
   - src/komembench/cli.py
   - src/komembench/generation/production_v02_export.py

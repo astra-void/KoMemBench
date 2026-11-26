@@ -10,7 +10,7 @@ status: active
 replaces: l-685bd943
 src: agent
 touches:
-  - docs/V02_PLAN.md
+  - docs/PRODUCTION.md
   - src/komembench/planning/v02.py
   - src/komembench/planning/v02_worlds.py
   - tests/test_production_v02.py

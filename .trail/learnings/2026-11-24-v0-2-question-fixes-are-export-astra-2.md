@@ -10,7 +10,7 @@ status: active
 replaces: l-4cb55339
 src: agent
 touches:
-  - docs/V02_PLAN.md
+  - docs/PRODUCTION.md
 ---
 
 ## Decided

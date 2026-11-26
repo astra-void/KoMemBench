@@ -14,7 +14,7 @@ touches:
   - tests/test_generation.py
   - src/komembench/generation/production_v02_export.py
   - tests/test_production_v02.py
-  - docs/V02_PLAN.md
+  - docs/PRODUCTION.md
 ---
 
 ## Decided

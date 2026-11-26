@@ -21,7 +21,7 @@ uv run komembench report --input results/example-evaluation.json
 
 The offline example contains one fictional conversation with 30 messages and 12 questions. Its gold is included for reproducible evaluation. The candidate pilot covers 300 messages across two separate worlds. The dry run writes five Batch payload previews and a forecast to `results/pilot-dry-run/`. Offline commands work without credentials.
 
-In the workspace containing the v0.1 Dev data, `uv run komembench dev-baseline` runs the full-context and no-memory conditions on 55 provisionally audited questions. [Dev baseline and adapter instructions](docs/evaluation.md#provisional-v01-dev-baselines)
+In the workspace containing the Dev data, `uv run komembench dev-baseline` runs the full-context and no-memory conditions on the 168 provisional Dev questions. [Dev baseline and adapter instructions](docs/evaluation.md#provisional-dev-baselines)
 
 ## Submit answers
 
@@ -46,7 +46,7 @@ The following commands run offline. Label-bearing outputs go under `private/` or
 - `komembench semantic-queue` and `evaluate --judgments` add hash-bound semantic adjudication beside exact match.
 - `evaluate --public` withholds per-question rows before publication.
 
-v0.1 references are provisional, and no score is independently certified. Every label marked multi-hop in v0.1 reduces to single-hop under the audit, and so do 76 of the 93 new v0.2 chains. They are now labeled `factual_recall` at depth 1, so `multi_hop` scores cover only the 17 remaining chains. [Reliability report](docs/RELIABILITY_REPORT.md) · [Depth and category corrections](docs/GOLD_CORRECTIONS.md#declared-depth-category-and-difficulty-corrections-2026-11-25-2026-11-26)
+References are provisional, and no score is independently certified. Of the 109 questions declared multi-hop, 92 reduce to single-hop under the audit. They are now labeled `factual_recall` at depth 1, so `multi_hop` scores cover only the 17 remaining chains. [Reliability report](docs/RELIABILITY_REPORT.md) · [Depth and category corrections](docs/GOLD_CORRECTIONS.md#declared-depth-category-and-difficulty-corrections-2026-11-25-2026-11-26)
 
 ## Research and generation
 
@@ -54,7 +54,7 @@ v0.1 references are provisional, and no score is independently certified. Every 
 - [Generation and pilot](docs/generation.md) covers staged Batch generation, independent review, and release preparation.
 - [Budget](docs/budget.md) covers reservations, explicit authorization, and recovery.
 - [Dataset card](docs/dataset-card.md) covers composition, limitations, and licensing.
-- [v0.2 plan](docs/V02_PLAN.md) covers the Sonnet-only expansion to 20 scenarios and 20,000 messages, its cost, and how to run it.
+- [Production plan](docs/PRODUCTION.md) covers how the 20 scenarios and 20,000 messages were generated, their cost, and how to rebuild the release.
 - [Phase 2 pilot report](docs/PHASE2_REPORT.md) records verification, the first-wave checkpoint, and the scale-up decision.
 - [Korean review guide](docs/REVIEW_GUIDE_KO.md) describes scene and question review.
 

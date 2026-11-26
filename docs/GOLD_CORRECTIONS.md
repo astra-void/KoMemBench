@@ -14,7 +14,7 @@ see [the scoring contract](evaluation.md#scoring-versions).
 Run the offline export as usual:
 
 ```bash
-uv run komembench run-production --version v0.2 --export-only
+uv run komembench run-production --export-only
 ```
 
 The private bundle at
@@ -27,7 +27,7 @@ review of the full release. Back up the private bundle with the generation data;
 an existing corrected release refuses a full rebuild if its bundle is missing.
 
 Corrections apply after planning and the original automatic QA. They do not
-change archived v0.1 files, world plans, authorization records or paid requests.
+change archived first-run files, world plans, authorization records or paid requests.
 They preserve canonical answers, answerability, cutoff and perspective. Evidence
 may be added or replaced, and the corrected question and reference are validated
 again. Each affected new-question QA record retains the original agent review
@@ -40,10 +40,10 @@ and run summary include only the correction version, digest and count.
 At the owner's request, the reasoning audit ran on the full corrected release
 (570 questions, every question matched to its world plan). Of the 109 questions
 declared to need two or more facts, 92 had an empirical depth bound of 1: all 16
-from v0.1 and 76 of 93 from v0.2. In each one, no other fact in the world shares
+from the first generation run and 76 of 93 from the second. In each one, no other fact in the world shares
 the final hop's predicate. For example, only one person states a free day, so
 "the free day of the person now leading the interviews" needs no lookup of who
-leads them. v0.2 placed the hops in different storylines but never added
+leads them. The second run placed the hops in different storylines but never added
 competing facts for the final hop.
 
 The owner chose to lower those 92 declared depths to 1 (finding `R01`). On
@@ -59,14 +59,14 @@ added. The bundle is now `gold-review-2026-11-25-v4` with 142 corrected question
 None of these changes touched a public file, and each repeated export was
 byte-identical.
 
-In the private QA records the 76 v0.2 questions move from the `multi_hop` bucket
+In the private QA records the 76 second-run questions move from the `multi_hop` bucket
 to `long_range` with skill `A_long_range`, and their difficulty score drops by 2
 for the removed hop. The owner then had the labels follow the recomputed score
 (finding `R03`). That lowered 63 labels by one band: 59 from hard to medium and 4
 from medium to easy. Dev now has 28 hard, 126 medium and 14 easy questions (was 45,
 113 and 10). Test has 67 hard, 315 medium and 20 easy (was 109, 273 and 20). Every
-v0.2 label now matches its score. The 16 v0.1 questions have no v0.2 score and keep
-their labels. The audit
+second-run label now matches its score. The 16 first-run questions have no such score
+and keep their labels. The audit
 still reports `final_relation_unambiguous` on these questions, but no longer marks
 them invalid, because they are no longer declared multi-hop. Real multi-hop
 questions require planner changes and regeneration. Each later hop needs at least

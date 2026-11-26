@@ -31,7 +31,7 @@ The pilot workflow is ready for separately authorized live submission and native
 
 ## Remaining quality work
 
-Native Korean naturalness, semantic alignment, cross-scene consistency, and bias across both models need measurement on the paid pilot. Automatic checks flag some repetition, ambiguity, superseded claims, visibility problems, and cross-split lexical duplicates. They cannot establish semantic equivalence, certify dialogue quality, or detect every contradiction. No independent human review has been performed on the example. The Phase 0/1 delivery includes neither a realized paid pilot nor the full v0.1 dataset or held-out test split. Semantic LLM judging is omitted. Dataset release licensing remains subject to review of provider terms and distribution rights.
+Native Korean naturalness, semantic alignment, cross-scene consistency, and bias across both models need measurement on the paid pilot. Automatic checks flag some repetition, ambiguity, superseded claims, visibility problems, and cross-split lexical duplicates. They cannot establish semantic equivalence, certify dialogue quality, or detect every contradiction. No independent human review has been performed on the example. The Phase 0/1 delivery includes neither a realized paid pilot nor the first generation run or the held-out test split. Semantic LLM judging is omitted. Dataset release licensing remains subject to review of provider terms and distribution rights.
 
 ## File inventory
 

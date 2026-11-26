@@ -144,9 +144,9 @@ Per-question rows reveal answerability, category, citation counts and evidence d
 
 All thresholds are recorded in the output. Label-based checks require a private destination. Use `--dialogue-only` for a public dialogue report.
 
-## Provisional v0.1 Dev baselines
+## Provisional Dev baselines
 
-In the workspace with the v0.1 data, run both conditions with the bundled offline lexical baseline.
+In the workspace with the Dev data, run both conditions with the bundled offline lexical baseline.
 
 ```bash
 uv run komembench validate datasets/dev --provisional-dev

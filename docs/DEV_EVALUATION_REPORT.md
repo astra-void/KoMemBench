@@ -1,4 +1,6 @@
-# KoMemBench v0.1 Dev evaluation
+# KoMemBench Dev evaluation (first-run questions)
+
+This report covers the 55 Dev questions of the first generation run, which were the whole Dev split at the time. The current Dev split has 168.
 
 Anthropic Claude Sonnet 5.5 returned valid full-context predictions for **55/55** Dev questions. It earned **46/55 exact matches (83.6%)** against provisional references, answered **34/43** answerable questions exactly, and abstained on **12/12** unanswerable questions. Independent human gold approval remains pending.
 
