@@ -45,7 +45,10 @@ def load_dataset(path: Path, *, include_gold: bool = True) -> Dataset:
 
 
 def validate_dataset(
-    data: Dataset, *, provisional: list[QuestionCandidate] | None = None
+    data: Dataset,
+    *,
+    provisional: list[QuestionCandidate] | None = None,
+    references: list[QuestionCandidate] | None = None,
 ) -> Quality:
     quality = Quality()
     conversations = {c.scenario_id: c for c in data.conversations}
@@ -117,7 +120,14 @@ def validate_dataset(
             data.gold is None and {c.split for c in data.conversations} == {Split.DEV},
             "provisional scoring requires a Dev-only dataset without approved gold",
         )
-    annotations: list[QuestionCandidate] | None = provisional
+    if references is not None:
+        quality.check(
+            provisional is None and data.gold is None,
+            "explicit organizer references cannot be combined with another reference source",
+        )
+    annotations: list[QuestionCandidate] | None = (
+        references if references is not None else provisional
+    )
     if annotations is None and data.gold is not None:
         annotations = list(data.gold)
     if annotations is not None:

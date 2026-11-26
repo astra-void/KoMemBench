@@ -921,12 +921,22 @@ def offline(args: argparse.Namespace) -> int | None:
         )
     elif args.command == "audit-reasoning":
         require_private_destination(args.output, "the reasoning audit")
-        data = load_dataset(args.dataset, include_gold=not args.provisional_dev)
-        references = load_dev_references(args.dataset, data) if args.provisional_dev else None
-        audited: list[QuestionCandidate] = list(
-            references if references is not None else data.gold or []
+        data = load_dataset(
+            args.dataset, include_gold=not (args.provisional_dev or args.references)
         )
-        if not audited or validate_dataset(data, provisional=references).errors:
+        references = load_dev_references(args.dataset, data) if args.provisional_dev else None
+        organizer = read_jsonl(args.references, QuestionCandidate) if args.references else None
+        audited: list[QuestionCandidate] = list(
+            organizer
+            if organizer is not None
+            else references
+            if references is not None
+            else data.gold or []
+        )
+        if (
+            not audited
+            or validate_dataset(data, provisional=references, references=organizer).errors
+        ):
             raise ValueError("the reasoning audit requires a valid dataset with references")
         result = audit_reasoning(
             data,
@@ -935,6 +945,7 @@ def offline(args: argparse.Namespace) -> int | None:
             alignment=load_alignment(args.provenance) if args.provenance else None,
             top_k=args.top_k,
             min_hop_gap=args.min_hop_gap,
+            require_world_coverage=bool(args.plan) and not args.allow_gold_only,
         )
         write_json(args.output, result)
         display(result["summary"])
@@ -1058,8 +1069,18 @@ def load_plans(paths: list[Path], seed: int) -> list[Plan]:
     return plans
 
 
-def load_alignment(path: Path) -> dict[str, dict[str, list[str]]]:
+def load_alignment(path: Path | list[Path]) -> dict[str, dict[str, list[str]]]:
     """Read event alignments from single-scenario or multi-scenario provenance."""
+    if isinstance(path, list):
+        merged: dict[str, dict[str, list[str]]] = {}
+        for source in path:
+            for scenario, events in load_alignment(source).items():
+                current = merged.setdefault(scenario, {})
+                for event, ids in events.items():
+                    if event in current and current[event] != ids:
+                        raise ValueError(f"conflicting event alignment: {scenario}/{event}")
+                    current[event] = ids
+        return merged
     provenance = json.loads(path.read_bytes())
     alignment = provenance.get("event_alignment")
     if not isinstance(alignment, dict):
@@ -1191,12 +1212,29 @@ def parser() -> argparse.ArgumentParser:
         "audit-reasoning", help="check declared multi-hop depth against the dialogue"
     )
     reasoning.add_argument("--dataset", type=Path, required=True)
-    reasoning.add_argument("--provisional-dev", action="store_true")
+    reference_source = reasoning.add_mutually_exclusive_group()
+    reference_source.add_argument("--provisional-dev", action="store_true")
+    reference_source.add_argument(
+        "--references",
+        type=Path,
+        help="organizer-only candidate references, including Test; does not certify Gold",
+    )
     reasoning.add_argument(
         "--plan", type=Path, action="append", default=[], help="world plan JSON or blueprint YAML"
     )
     reasoning.add_argument("--seed", type=int, default=42)
-    reasoning.add_argument("--provenance", type=Path, help="provenance JSON with event_alignment")
+    reasoning.add_argument(
+        "--provenance",
+        type=Path,
+        action="append",
+        default=[],
+        help="repeat for each provenance JSON with event_alignment",
+    )
+    reasoning.add_argument(
+        "--allow-gold-only",
+        action="store_true",
+        help="explicitly permit unmatched questions when plans are supplied",
+    )
     reasoning.add_argument("--top-k", type=int, default=10)
     reasoning.add_argument("--min-hop-gap", type=int, default=2)
     reasoning.add_argument("--output", type=Path, required=True)

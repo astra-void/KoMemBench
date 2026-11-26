@@ -32,18 +32,41 @@ from typing import Any
 
 from komembench.evaluation.metrics import normalize
 from komembench.evaluation.retrieval import BM25
+from komembench.identifiers import release_id, release_identifiers
 from komembench.io import digest
 from komembench.models import AnswerValue, Conversation, Message, Question, QuestionCandidate
-from komembench.planning.world import Entity, Fact, Plan, QuestionSpec, State, answer_at, timeline
+from komembench.planning.world import (
+    Blueprint,
+    Entity,
+    Fact,
+    Plan,
+    QuestionSpec,
+    State,
+    answer_at,
+    timeline,
+)
 from komembench.validation.dataset import Dataset
 
-AUDIT_VERSION = "reasoning-audit-1"
+AUDIT_VERSION = "reasoning-audit-2"
 DEFAULT_TOP_K = 10
 DEFAULT_MIN_HOP_GAP = 2
 MAX_SUBSET_SEARCH = 14
 INVALID = "invalid"
 REVIEW = "review"
 INFO = "info"
+
+
+def audit_input_digest(data: Dataset, annotations: list[QuestionCandidate]) -> str:
+    return digest(
+        {
+            "conversations": [c.model_dump(mode="json") for c in data.conversations],
+            "questions": [q.model_dump(mode="json") for q in data.questions],
+            "references": [
+                g.model_dump(mode="json", exclude={"review_status", "evidence_sufficiency"})
+                for g in annotations
+            ],
+        }
+    )
 
 
 def compact(text: str) -> str:
@@ -80,6 +103,7 @@ class Hop:
     aligned: bool = True
     competitors: list[str] = field(default_factory=list)
     competitor_terms: list[str] = field(default_factory=list)
+    competitor_message_ids: dict[str, list[str]] = field(default_factory=dict)
 
 
 @dataclass
@@ -94,8 +118,13 @@ class WorldContext:
     specs: dict[str, QuestionSpec]
 
 
-def world_context(plan: Plan, alignment: dict[str, list[str]] | None) -> WorldContext:
+def world_context(
+    plan: Plan, alignment: dict[str, list[str]] | None, *, released: bool = False
+) -> WorldContext:
     blueprint = plan.blueprint
+    if released:
+        blueprint = Blueprint.model_validate(release_identifiers(blueprint.model_dump(mode="json")))
+        alignment = release_identifiers(alignment or {})
     facts = {fact.id: fact for fact in blueprint.initial_facts}
     replaced: dict[str, str] = {}
     event_fact: dict[str, str] = {}
@@ -109,9 +138,10 @@ def world_context(plan: Plan, alignment: dict[str, list[str]] | None) -> WorldCo
             elif event.shares is not None:
                 event_fact[event.id] = event.shares
     specs: dict[str, QuestionSpec] = {}
-    for spec in blueprint.questions:
+    for original, spec in zip(plan.blueprint.questions, blueprint.questions, strict=True):
         specs[spec.id] = spec
-        specs[f"kmb_q_{digest([blueprint.scenario_id, spec.id])[:24]}"] = spec
+        # Opaque question IDs were hashed *before* the release stripped prefixes.
+        specs[f"kmb_q_{digest([plan.blueprint.scenario_id, original.id])[:24]}"] = spec
     return WorldContext(
         plan=plan,
         states=timeline(blueprint),
@@ -150,10 +180,12 @@ def hops_for(
     spec: QuestionSpec,
     required: list[str],
     messages: dict[str, Message],
+    visible_ids: set[str] | None = None,
 ) -> list[Hop]:
     state = world.states[spec.scene_id]
     hops = []
     claimed: set[str] = set()
+    visible_ids = set(messages) if visible_ids is None else visible_ids
     # Walk from the last hop: a turn naming the bridge and the answer belongs to the later
     # hop, so an earlier hop only falls back to it when no other required turn fits.
     for fact_id in reversed(spec.facts):
@@ -193,6 +225,24 @@ def hops_for(
             both = [mid for mid in pool if mentions(messages[mid].text, subject)]
             aligned = both or pool
         claimed.update(aligned)
+        realized_competitors = {}
+        for cid in competitors:
+            competing_fact = world.facts[cid]
+            mapped = {
+                mid
+                for event, mapped_ids in world.alignment.items()
+                if world.event_fact.get(event) == cid
+                for mid in mapped_ids
+                if mid in visible_ids
+            }
+            if not mapped:
+                mapped = {
+                    mid
+                    for mid in visible_ids
+                    if mentions(messages[mid].text, entity_terms(world, competing_fact.subject))
+                    and mentions(messages[mid].text, value_terms(world, competing_fact))
+                }
+            realized_competitors[cid] = sorted(mapped, key=lambda mid: messages[mid].turn)
         hops.append(
             Hop(
                 fact_id=fact_id,
@@ -205,6 +255,7 @@ def hops_for(
                 competitor_terms=sorted(
                     {t for cid in competitors for t in value_terms(world, state.facts[cid])}
                 ),
+                competitor_message_ids=realized_competitors,
             )
         )
     return hops[::-1]
@@ -354,6 +405,19 @@ def audit_question(
     )
     spec = world.specs.get(question.question_id) if world else None
     flags: list[dict[str, Any]] = []
+    planned_spec = spec
+    claims_multiple = gold.reasoning_depth >= 2
+    if spec is not None and world is not None and gold.supporting_fact_ids:
+        state = world.states[spec.scene_id]
+        if set(gold.supporting_fact_ids) != set(spec.facts) and all(
+            fid in state.facts for fid in gold.supporting_fact_ids
+        ):
+            spec = spec.model_copy(
+                update={
+                    "facts": gold.supporting_fact_ids,
+                    "operation": "value" if len(gold.supporting_fact_ids) == 1 else spec.operation,
+                }
+            )
     record: dict[str, Any] = {
         "question_id": question.question_id,
         "scenario_id": question.scenario_id,
@@ -362,9 +426,18 @@ def audit_question(
         "declared_depth": gold.reasoning_depth,
         "operation": spec.operation if spec else None,
         "world_tier": spec is not None,
+        "spec_basis": "reviewed_supporting_facts" if spec is not planned_spec else "plan",
+        "planned_fact_ids": planned_spec.facts if planned_spec else [],
         "required_evidence_ids": required,
         "evidence_turns": [messages[mid].turn for mid in required],
     }
+    if gold.category.value == "multi_hop" and gold.reasoning_depth < 2:
+        flag(
+            flags,
+            "category_depth_mismatch",
+            REVIEW,
+            "The multi_hop category is still present after declared depth was lowered below two.",
+        )
     if not gold.answerable:
         if spec is not None and world is not None:
             state = world.states[spec.scene_id]
@@ -401,7 +474,7 @@ def audit_question(
             REVIEW if numeric else INVALID,
             "The question text contains an accepted answer.",
         )
-    hops = hops_for(world, spec, required, messages) if world and spec else []
+    hops = hops_for(world, spec, required, messages, {m.id for m in view}) if world and spec else []
     competing = sorted({t for hop in hops[-1:] for t in hop.competitor_terms})
     retrieval = retrieval_ranks(question, view, names, terms, competing)
     record["retrieval"] = retrieval
@@ -447,15 +520,27 @@ def audit_question(
                 "predicate": hop.predicate,
                 "message_ids": hop.message_ids,
                 "competing_fact_ids": hop.competitors,
+                "competing_evidence_ids": hop.competitor_message_ids,
             }
             for hop in hops
         ]
         record["world_depth_bound"] = world_bound
+        unverified_competitors = [
+            cid for hop in hops[1:] for cid, mids in hop.competitor_message_ids.items() if not mids
+        ]
+        if unverified_competitors:
+            flag(
+                flags,
+                "competitor_realization_unverified",
+                REVIEW if claims_multiple else INFO,
+                "Planned competing values need confirmation in permitted realized dialogue.",
+                fact_ids=unverified_competitors,
+            )
         if world_bound < structural:
             flag(
                 flags,
                 "final_relation_unambiguous",
-                INVALID if world_bound < 2 else REVIEW,
+                (INVALID if world_bound < 2 else REVIEW) if claims_multiple else INFO,
                 "No competing fact shares the later hop's predicate, so the earlier hop is "
                 "not needed to identify the answer.",
                 world_depth_bound=world_bound,
@@ -466,7 +551,7 @@ def audit_question(
                 flag(
                     flags,
                     "bridge_in_question",
-                    INVALID,
+                    INVALID if claims_multiple else INFO,
                     "The question names an intermediate entity, so earlier hops are bypassed.",
                     fact_id=hop.fact_id,
                 )
@@ -479,7 +564,7 @@ def audit_question(
             flag(
                 flags,
                 "later_consolidation" if later else "composite_evidence_message",
-                INVALID,
+                INVALID if claims_multiple else INFO,
                 "One permitted turn names both the chain anchor and the answer.",
                 message_ids=[m.id for m in composite],
             )
@@ -491,7 +576,7 @@ def audit_question(
             flag(
                 flags,
                 "hops_share_message",
-                REVIEW if inferred else INVALID,
+                (REVIEW if inferred else INVALID) if claims_multiple else INFO,
                 "One evidence turn realizes more than one hop.",
                 message_ids=shared,
             )
@@ -505,7 +590,7 @@ def audit_question(
             flag(
                 flags,
                 "hops_not_distinct_turns",
-                REVIEW,
+                REVIEW if claims_multiple else INFO,
                 f"Consecutive hops are realized less than {min_hop_gap} turns apart.",
                 gaps=gaps,
             )
@@ -541,7 +626,7 @@ def audit_question(
             flag(
                 flags,
                 "question_only_retrieval_shortcut",
-                INVALID if not competing else REVIEW,
+                (INVALID if not competing else REVIEW) if claims_multiple else INFO,
                 f"A question-only BM25 retriever ranks an answer-bearing turn at {best} "
                 "ahead of every turn with a competing answer.",
                 rank=best,
@@ -615,15 +700,28 @@ def audit_reasoning(
     alignment: dict[str, dict[str, list[str]]] | None = None,
     top_k: int = DEFAULT_TOP_K,
     min_hop_gap: int = DEFAULT_MIN_HOP_GAP,
+    require_world_coverage: bool = False,
 ) -> dict[str, Any]:
     conversations = {c.scenario_id: c for c in data.conversations}
     questions = {q.question_id: q for q in data.questions}
-    worlds = {
-        plan.blueprint.scenario_id: world_context(
-            plan, (alignment or {}).get(plan.blueprint.scenario_id)
+    worlds: dict[str, WorldContext] = {}
+    for plan in plans or []:
+        original = plan.blueprint.scenario_id
+        target = original if original in conversations else release_id(original)
+        if target not in conversations:
+            continue
+        if target in worlds:
+            raise ValueError(f"multiple world plans map to scenario {target}")
+        worlds[target] = world_context(
+            plan, (alignment or {}).get(original), released=target != original
         )
-        for plan in plans or []
-    }
+    missing = [
+        q.question_id
+        for q in data.questions
+        if q.scenario_id not in worlds or q.question_id not in worlds[q.scenario_id].specs
+    ]
+    if require_world_coverage and missing:
+        raise ValueError(f"world-plan coverage incomplete: {len(missing)} unmatched questions")
     rows = []
     for gold in annotations:
         question = questions[gold.question_id]
@@ -644,10 +742,17 @@ def audit_reasoning(
             counts[item["code"]] = counts.get(item["code"], 0) + 1
     return {
         "audit_version": AUDIT_VERSION,
+        "input_sha256": audit_input_digest(data, annotations),
         "parameters": {"top_k": top_k, "min_hop_gap": min_hop_gap, "retriever": "bm25-bigram"},
         "world_tier_scenarios": sorted(worlds),
+        "world_plan_sources": {
+            sid: {"scenario_id": w.plan.blueprint.scenario_id, "fingerprint": w.plan.fingerprint}
+            for sid, w in worlds.items()
+        },
         "summary": {
             "questions": len(rows),
+            "world_tier_questions": sum(row["world_tier"] for row in rows),
+            "gold_only_questions": sum(not row["world_tier"] for row in rows),
             "declared_multi_fact": len(declared),
             "declared_multi_hop_invalid": sum(
                 row["verdict"] == "invalid_multi_hop" for row in declared

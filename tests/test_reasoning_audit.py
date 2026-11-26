@@ -231,3 +231,133 @@ def test_integer_answer_in_question_is_only_a_review_flag():
     result = audit_reasoning(data, [gold])
     flags = {f["code"]: f for f in result["questions"][0]["flags"]}
     assert flags["answer_in_question"]["severity"] == "review"
+
+
+def prefixed_release(example, plan, alignment):
+    """Build a valid original namespace and the release's original-ID-hashed questions."""
+    from komembench.io import digest
+    from komembench.planning.world import Plan
+
+    def prefix(value):
+        if isinstance(value, str):
+            return "v02_" + value if value.startswith("ex_") else value
+        if isinstance(value, list):
+            return [prefix(v) for v in value]
+        if isinstance(value, dict):
+            return {prefix(k): prefix(v) for k, v in value.items()}
+        return value
+
+    body = prefix(plan.model_dump(mode="json", exclude={"fingerprint"}))
+    original = Plan.model_validate({**body, "fingerprint": digest(body)})
+    data = example.model_copy(deep=True)
+    for q, g in zip(data.questions, data.gold, strict=True):
+        ident = f"kmb_q_{digest([original.blueprint.scenario_id, 'v02_' + q.question_id])[:24]}"
+        q.question_id = g.question_id = ident
+    return data, original, prefix(alignment)
+
+
+def test_released_ids_match_original_plan_and_alignment_without_mutation(example, plan, alignment):
+    data, original, mapped = prefixed_release(example, plan, alignment)
+    before = original.model_dump(mode="json")
+    audit = audit_reasoning(
+        data, list(data.gold), plans=[original], alignment=mapped, require_world_coverage=True
+    )
+    assert audit["summary"]["world_tier_questions"] == 12
+    assert audit["summary"]["gold_only_questions"] == 0
+    chain = next(r for r in audit["questions"] if r["category"] == "multi_hop")
+    assert chain["world_depth_bound"] == 1
+    assert chain["hop_assignment"] == "event_alignment"
+    assert chain["hops"][0]["message_ids"] == ["ex_friends_m00015"]
+    assert audit["world_plan_sources"]["ex_friends"]["fingerprint"] == original.fingerprint
+    assert original.model_dump(mode="json") == before
+
+
+def test_supplied_unmatched_plans_cannot_silently_pass_strict_audit(example, plan):
+    other = plan.model_copy(
+        update={"blueprint": plan.blueprint.model_copy(update={"scenario_id": "unrelated"})}
+    )
+    with pytest.raises(ValueError, match="coverage incomplete"):
+        audit_reasoning(example, list(example.gold), plans=[other], require_world_coverage=True)
+    result = audit_reasoning(example, list(example.gold), plans=[other])
+    assert result["summary"]["gold_only_questions"] == 12
+
+
+def test_two_original_namespaces_cannot_claim_one_release_scenario(example, plan, alignment):
+    data, prefixed, mapped = prefixed_release(example, plan, alignment)
+    with pytest.raises(ValueError, match="multiple world plans"):
+        audit_reasoning(data, list(data.gold), plans=[plan, prefixed], alignment=mapped)
+
+
+def test_reviewed_single_fact_does_not_inherit_the_old_chain(example, plan, alignment):
+    data = example.model_copy(deep=True)
+    q = next(q for q in data.questions if q.question_id == "ex_q_chain")
+    q.question = "준호가 저녁에 쓰는 공방은 어디인가?"
+    g = next(g for g in data.gold if g.question_id == q.question_id)
+    g.supporting_fact_ids = ["ex_jun_place"]
+    g.reasoning_depth = 1
+    from komembench.models import Category
+
+    g.category = Category.FACT
+    g.required_evidence_ids = ["ex_friends_m00004"]
+    result = audit_reasoning(data, list(data.gold), plans=[plan], alignment=alignment)
+    row = next(r for r in result["questions"] if r["question_id"] == q.question_id)
+    assert row["spec_basis"] == "reviewed_supporting_facts"
+    assert row["operation"] == "value"
+    assert row["verdict"] == "pass"
+
+
+def test_cli_audits_explicit_test_references_without_certifying(tmp_path, monkeypatch, capsys):
+    from komembench.cli import main
+    from komembench.io import write_jsonl
+    from komembench.models import QuestionCandidate, Split
+
+    data = load_dataset(EXAMPLE)
+    data.conversations[0].split = Split.TEST
+    data.identities[0].split = Split.TEST
+    folder = tmp_path / "dataset"
+    write_jsonl(folder / "conversations.jsonl", data.conversations)
+    write_jsonl(folder / "questions.jsonl", data.questions)
+    write_jsonl(folder / "private/identities.jsonl", data.identities)
+    refs = [
+        QuestionCandidate.model_validate(
+            g.model_dump(exclude={"review_status", "evidence_sufficiency"})
+        )
+        for g in data.gold
+    ]
+    source = tmp_path / "private/references.jsonl"
+    write_jsonl(source, refs)
+    output = tmp_path / "private/reasoning.json"
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "komembench",
+            "audit-reasoning",
+            "--dataset",
+            str(folder),
+            "--references",
+            str(source),
+            "--plan",
+            str(BLUEPRINT),
+            "--provenance",
+            str(EXAMPLE / "private/provenance.json"),
+            "--output",
+            str(output),
+        ],
+    )
+    assert main() == 0, capsys.readouterr().err
+    assert json.loads(output.read_text())["summary"]["world_tier_questions"] == 12
+    assert not (folder / "private/gold.jsonl").exists()
+    assert source.read_text().count("review_status") == 0
+
+
+def test_merge_provenance_rejects_conflicting_alignment(tmp_path):
+    from komembench.cli import load_alignment
+    from komembench.io import write_json
+
+    a, b = tmp_path / "a.json", tmp_path / "b.json"
+    write_json(a, {"scenario_id": "scenario", "event_alignment": {"event": ["message"]}})
+    write_json(b, {"event_alignment": {"other": {"event2": ["message2"]}}})
+    assert set(load_alignment([a, b])) == {"scenario", "other"}
+    write_json(b, {"scenario_id": "scenario", "event_alignment": {"event": ["different"]}})
+    with pytest.raises(ValueError, match="conflicting event alignment"):
+        load_alignment([a, b])
