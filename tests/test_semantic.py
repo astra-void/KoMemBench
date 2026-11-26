@@ -68,6 +68,40 @@ def test_surface_rule_is_conservative():
     assert rule_verdict("2026-10-10", gold["ex_q_before_date"]) is None
 
 
+@pytest.mark.parametrize(
+    ("word", "wrong_stem"),
+    [
+        ("바다", "바"),
+        ("민요", "민"),
+        ("동거", "동"),
+        ("사이다", "사"),
+        ("책임", "책"),
+        ("이것", "이"),
+    ],
+)
+def test_surface_rule_preserves_nouns_that_look_like_endings(word, wrong_stem):
+    data = load_dataset(EXAMPLE)
+    gold = next(g for g in data.gold if g.question_id == "ex_q_workshop")
+    gold = gold.model_copy(update={"canonical_answer": word, "variants": []})
+    assert surface(word) == word
+    assert rule_verdict(wrong_stem, gold) is None
+    assert rule_verdict(word, gold) == "equivalent"
+    assert rule_verdict(word + "입니다", gold) == "equivalent"
+    assert rule_verdict(word + "가 아닙니다", gold) is None
+    reverse = gold.model_copy(update={"canonical_answer": wrong_stem})
+    assert rule_verdict(word, reverse) is None
+
+
+@pytest.mark.parametrize(
+    "answer",
+    ["미라 거예요", "미라 거야", "미라의 것입니다", "미라의 것이에요", "미라입니다", "미라 이요"],
+)
+def test_surface_rule_keeps_explicit_possessive_and_polite_equivalence(answer):
+    data = load_dataset(EXAMPLE)
+    gold = next(g for g in data.gold if g.question_id == "ex_q_owner_before")
+    assert rule_verdict(answer, gold) == "equivalent"
+
+
 def test_machine_judgments_never_certify(scored):
     data, predictions, report = scored
     by_prediction = {p.question_id: p for p in predictions}

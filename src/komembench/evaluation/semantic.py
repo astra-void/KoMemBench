@@ -26,7 +26,7 @@ from komembench.io import canonical, read_jsonl
 from komembench.models import ID, AnswerValue, Question, QuestionCandidate, Record, Submission, Text
 
 SEMANTIC_VERSION = "semantic-layer-1"
-RULE_VERSION = "korean-surface-rule-1"
+RULE_VERSION = "korean-surface-rule-2"
 JUDGE_PROMPT_VERSION = "semantic-judge-ko-v1"
 SHA256 = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 Verdict = Literal["equivalent", "partially_correct", "not_equivalent", "ambiguous"]
@@ -74,14 +74,15 @@ def read_judgments(path: Path) -> list[Judgment]:
     return read_jsonl(path, Judgment)
 
 
-PARTICLE = re.compile(
-    r"(?:\s*(?:의\s*것|의\s*거|거예요|거야|거|것)"
-    r"|(?:입니다|이에요|예요|이야|였어요|이었어요|였다|이었다|이다|이요|요|임|다))+$"
-)
+# Bare 다/요/임/거/것 and short 이다/이야 endings also occur inside nouns
+# (바다, 민요, 동거, 사이다). Removing them can equate different entities.
+# Prefer abstaining on those ambiguous forms over inventing an equivalence.
+COPULA = r"(?:입니다|이에요|예요|이었어요|였어요|이었습니다|였습니다|이요)"
+PARTICLE = re.compile(rf"(?:의\s*(?:것|거)(?:{COPULA})?|\s+(?:것|거)(?:{COPULA}|야)?|{COPULA})$")
 
 
 def surface(value: str) -> str:
-    """Strip trailing Korean possessive nominalizers, copulas and politeness endings."""
+    """Strip explicit possessives and long copulas, preserving ambiguous noun endings."""
     text = normalize(value)
     previous = None
     while previous != text:

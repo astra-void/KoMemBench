@@ -116,6 +116,12 @@ remain. A lexical reader's failure on the original input cannot establish hop ne
 Both reports and controls require private destinations, including when references are
 explicitly supplied for Test.
 
+The provisional surface rule `korean-surface-rule-2` preserves ambiguous noun endings
+such as `바다`, `민요`, `동거`, and `사이다`. Bare short endings are not sufficient
+evidence of semantic equivalence. Explicit possessives and long copulas are still
+handled. Regenerate old rule judgments to use this version; deterministic exact match
+and human certification policy are unchanged.
+
 ## Public reports
 
 Per-question rows reveal answerability, category, citation counts and evidence distance for each public question ID. For Dev and Test data, `evaluate` writes the full per-question report only under `private/` or `.komembench/`. Before publishing results on a hidden split, use `evaluate --public` or `compare --public`. These options remove per-question rows and question IDs, suppress groups smaller than 10 and mark the report `publication: public`. Every report states its reference status. Until the references record an independent certification, Markdown reports say the numbers are not certified benchmark results.
