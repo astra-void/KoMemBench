@@ -46,7 +46,7 @@ The following commands run offline. Label-bearing outputs go under `private/` or
 - `komembench semantic-queue` and `evaluate --judgments` add hash-bound semantic adjudication beside exact match.
 - `evaluate --public` withholds per-question rows before publication.
 
-v0.1 references are provisional, and no score is independently certified. Every label marked multi-hop in v0.1 reduces to single-hop under the audit. [Reliability report](docs/RELIABILITY_REPORT.md)
+v0.1 references are provisional, and no score is independently certified. Every label marked multi-hop in v0.1 reduces to single-hop under the audit, and so do 76 of the 93 new v0.2 chains. They are now labeled `factual_recall` at depth 1, so `multi_hop` scores cover only the 17 remaining chains. [Reliability report](docs/RELIABILITY_REPORT.md) · [Depth and category corrections](docs/GOLD_CORRECTIONS.md#declared-depth-category-and-difficulty-corrections-2026-11-25-2026-11-26)
 
 ## Research and generation
 
