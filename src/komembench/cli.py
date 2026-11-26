@@ -919,6 +919,24 @@ def offline(args: argparse.Namespace) -> int | None:
             diagnostics.get("summary")
             or {d["scenario_id"]: d["near_repeat_rate"] for d in diagnostics["dialogue"]}
         )
+    elif args.command == "audit-references":
+        from komembench.validation.references import audit_references, reasoning_controls
+
+        require_private_destination(args.output, "reference triage and reasoning controls")
+        data = load_dataset(args.dataset, include_gold=False)
+        labels = read_jsonl(args.references, QuestionCandidate)
+        diagnostics = audit_references(data, labels)
+        controls = None
+        if args.reasoning_audit:
+            audit = json.loads(args.reasoning_audit.read_bytes())
+            controls = reasoning_controls(data, labels, audit)
+        write_json(args.output / "references.json", diagnostics)
+        if controls is not None:
+            atomic_text(
+                args.output / "reasoning-controls.jsonl",
+                "".join(canonical(row) + "\n" for row in controls),
+            )
+        display(diagnostics["summary"])
     elif args.command == "audit-reasoning":
         require_private_destination(args.output, "the reasoning audit")
         data = load_dataset(
@@ -1198,6 +1216,13 @@ def parser() -> argparse.ArgumentParser:
         "--dialogue-only", action="store_true", help="skip label-based checks (public output)"
     )
     quality_audit.add_argument("--output", type=Path)
+    references_audit = commands.add_parser(
+        "audit-references", help="offline reference triage; never creates human approvals"
+    )
+    references_audit.add_argument("--dataset", type=Path, required=True)
+    references_audit.add_argument("--references", type=Path, required=True)
+    references_audit.add_argument("--reasoning-audit", type=Path)
+    references_audit.add_argument("--output", type=Path, required=True)
     compare = commands.add_parser(
         "compare", help="paired comparison of two systems or regression across versions"
     )

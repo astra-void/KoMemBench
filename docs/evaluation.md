@@ -98,6 +98,24 @@ Exact match stays primary. `evaluate --judgments FILE` adds a separate `semantic
 
 `komembench compare --baseline A.json --candidate B.json` pairs two private evaluations by question. It reports means, the mean difference with a bootstrap interval, discordant counts and an exact McNemar p-value, plus per-category and per-scenario differences with small-sample markers. With fewer than 30 paired questions or 10 discordant pairs, the assessment says the data are insufficient. Otherwise it only says whether the interval excludes zero. It never declares significance. `--mode regression` compares one system across benchmark or scorer versions on shared question IDs only. It lists questions that regressed or improved and reports incompatible scoring versions or reference hashes.
 
+## Offline reference triage
+
+`audit-references --dataset DIR --references PRIVATE_JSONL --output PRIVATE_DIR`
+checks proposed references without certifying them. It compares a label-free lexical
+reader with each reference, checks accepted-answer self scores and duplicate scoped
+questions, and flags numeric variant differences and deictic evidence. Numeric triage
+recognizes explicit Korean minus wording and per-person rate wording; it does not infer
+unit or clock conversions. Every report records its implementation hash and parameters.
+
+With `--reasoning-audit FILE`, it also writes full permitted, question-only,
+required-only, final-hop-only and individual required-turn removal inputs for multi-hop
+questions. The reasoning audit must match the input hash and cover all references.
+Inputs preserve cutoff and audience filtering and contain no reference labels.
+An ablated input is never automatically labelled unanswerable: alternate evidence may
+remain. A lexical reader's failure on the original input cannot establish hop necessity.
+Both reports and controls require private destinations, including when references are
+explicitly supplied for Test.
+
 ## Public reports
 
 Per-question rows reveal answerability, category, citation counts and evidence distance for each public question ID. For Dev and Test data, `evaluate` writes the full per-question report only under `private/` or `.komembench/`. Before publishing results on a hidden split, use `evaluate --public` or `compare --public`. These options remove per-question rows and question IDs, suppress groups smaller than 10 and mark the report `publication: public`. Every report states its reference status. Until the references record an independent certification, Markdown reports say the numbers are not certified benchmark results.
