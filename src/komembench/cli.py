@@ -937,6 +937,40 @@ def offline(args: argparse.Namespace) -> int | None:
                 "".join(canonical(row) + "\n" for row in controls),
             )
         display(diagnostics["summary"])
+    elif args.command == "prepare-leaderboard":
+        from komembench.models import Split
+        from komembench.review.readiness import prepare_candidate
+
+        candidate_datasets = {
+            s: load_dataset(args.dataset / s.value, include_gold=False)
+            for s in (Split.DEV, Split.TEST)
+        }
+        refs = {
+            Split.DEV: read_jsonl(
+                args.dataset / "dev/private/provisional-gold.jsonl", QuestionCandidate
+            ),
+            Split.TEST: read_jsonl(args.test_references, QuestionCandidate),
+        }
+        audits = {
+            Split.DEV: json.loads(args.dev_audit.read_bytes()),
+            Split.TEST: json.loads(args.test_audit.read_bytes()),
+        }
+        display(prepare_candidate(candidate_datasets, refs, audits, args.output))
+    elif args.command == "prepare-blind-review":
+        from komembench.review.blind import prepare_blind_review
+
+        data = load_dataset(args.dataset, include_gold=args.references is None)
+        candidates = (
+            read_jsonl(args.references, QuestionCandidate)
+            if args.references
+            else [
+                QuestionCandidate.model_validate(
+                    g.model_dump(exclude={"review_status", "evidence_sufficiency"})
+                )
+                for g in data.gold or []
+            ]
+        )
+        display(prepare_blind_review(data, candidates, args.output))
     elif args.command == "audit-reasoning":
         require_private_destination(args.output, "the reasoning audit")
         data = load_dataset(
@@ -1233,6 +1267,20 @@ def parser() -> argparse.ArgumentParser:
     compare.add_argument("--seed", type=int, default=0)
     compare.add_argument("--public", action="store_true")
     compare.add_argument("--output", type=Path)
+    candidate = commands.add_parser(
+        "prepare-leaderboard", help="freeze an audited, uncertified release candidate"
+    )
+    candidate.add_argument("--dataset", type=Path, required=True)
+    candidate.add_argument("--test-references", type=Path, required=True)
+    candidate.add_argument("--dev-audit", type=Path, required=True)
+    candidate.add_argument("--test-audit", type=Path, required=True)
+    candidate.add_argument("--output", type=Path, required=True)
+    blind_review = commands.add_parser(
+        "prepare-blind-review", help="prepare two unanswered independent human review passes"
+    )
+    blind_review.add_argument("--dataset", type=Path, required=True)
+    blind_review.add_argument("--references", type=Path)
+    blind_review.add_argument("--output", type=Path, required=True)
     reasoning = commands.add_parser(
         "audit-reasoning", help="check declared multi-hop depth against the dialogue"
     )

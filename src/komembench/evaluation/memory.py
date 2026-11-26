@@ -133,6 +133,15 @@ class FullContext(StoredMemory):
         return Retrieved([m["id"] for m in self.messages], ranked=False)
 
 
+class RecentContext(StoredMemory):
+    """A fixed recent-window control, using the same eligible chronological stream."""
+
+    name = "recent-context"
+
+    def retrieve(self, question: dict[str, Any], k: int) -> Retrieved:
+        return Retrieved([m["id"] for m in self.messages[-k:]] if k > 0 else [], ranked=False)
+
+
 def document(message: dict[str, Any]) -> str:
     return f"{message.get('speaker_name', '')} {message['text']}"
 
@@ -182,6 +191,7 @@ class HybridMemory(BM25Memory):
 BUILT_IN: dict[str, Callable[[], StoredMemory]] = {
     "no-memory": NoMemory,
     "full-context": FullContext,
+    "recent-context": RecentContext,
     "bm25": BM25Memory,
     "hybrid": HybridMemory,
 }
