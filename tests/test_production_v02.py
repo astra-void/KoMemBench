@@ -282,6 +282,10 @@ def test_v02_export_keeps_v01_and_withholds_unsupported_questions(tmp_path):
     assert world.plan.blueprint.scenario_id == "v02_webtoon"
     manifest = json.loads((partial / "MANIFEST.json").read_text(encoding="utf-8"))
     assert not any("private" in path for path in manifest["files"])
+    # The public manifest describes one dataset, not the stages that produced it.
+    assert not any(k.startswith(("v01", "v02")) for k in manifest)
+    assert not any(k.startswith(("v01", "v02")) for k in manifest["provenance_counts"])
+    assert isinstance(manifest["certification"], str)
     queue = (clean.directory / V02_DIRECTORY / "private" / "review-queue.jsonl").read_text()
     assert queue.count('"human_review":"required"') == len(world.meta)
 
@@ -602,15 +606,16 @@ def test_paid_v02_run_is_refused_on_a_rebased_v01_release(tmp_path, monkeypatch)
         cli.run_v02_command(args, ledger)
 
 
-def test_manifest_label_says_when_v01_was_corrected():
+def test_manifest_certification_is_one_label_that_says_when_questions_were_corrected():
     from komembench.generation.production_v02 import V01_REBASES
-    from komembench.generation.production_v02_export import v01_label
+    from komembench.generation.production_v02_export import certification_label
 
-    assert v01_label(None).startswith("unchanged from the v0.1 release")
+    plain = certification_label(None, None)
+    assert "no question is human-certified" in plain and "corrected" not in plain
     for rebase in V01_REBASES:
-        label = v01_label(rebase)
-        assert "7 questions corrected" in label and "conversations unchanged" in label
-        assert ".komembench" not in label
+        label = certification_label(rebase, None)
+        assert "corrected" in label and "conversations unchanged" in label
+        assert ".komembench" not in label and "v0." not in label
 
 
 def test_every_recorded_rebase_starts_from_the_authorized_v01_release():

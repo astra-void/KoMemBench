@@ -65,15 +65,6 @@ from komembench.generation.pricing import (
     ZERO,
     Rates,
 )
-from komembench.generation.production import (
-    PRODUCTION_CAP,
-    ProductionApproval,
-    check_production_budget,
-    preview_production,
-    production_entries,
-    production_scope,
-    run_production,
-)
 from komembench.generation.production_v02 import (
     V02_DIRECTORY,
     V02_MAX_CAP,
@@ -184,9 +175,13 @@ def safe_live(operation: Any, label: str) -> Any:
 
 
 def run_v02_command(args: argparse.Namespace, ledger: Ledger) -> int:
-    """Preview, authorize once, and resume the Sonnet-only v0.2 expansion."""
+    """Preview, authorize once, resume or rebuild the release from settled results.
+
+    The first 10,000 messages are a completed earlier run, archived under
+    .komembench/production-v01/release; this pipeline generates the rest and exports both.
+    """
     if (args.target_messages or 20000, args.target_questions or 500) != (20000, 500):
-        raise BudgetError("the KoMemBench v0.2 manifest targets 20000 messages and 500 questions")
+        raise BudgetError("the KoMemBench release targets 20000 messages and 500 questions")
     root = repository()
     worlds, threads, scope_hash = v02_scope(root)
     directory = ledger.directory / V02_DIRECTORY
@@ -196,15 +191,15 @@ def run_v02_command(args: argparse.Namespace, ledger: Ledger) -> int:
     if approval_path.exists():
         approval = V02Approval.model_validate_json(approval_path.read_bytes())
         if approval.scope_hash != scope_hash:
-            raise BudgetError("recorded v0.2 authorization does not match the current scope")
+            raise BudgetError("recorded generation authorization does not match the current scope")
     elif v02_entries(data):
-        raise BudgetError("the original v0.2 authorization must be restored before resuming")
+        raise BudgetError("the original generation authorization must be restored before resuming")
     preview = preview_v02(worlds, threads, data, scope_hash)
     if getattr(args, "export_only", False):
         # Rebuild the release from settled results only: no network and no spending.
         requests, _, accepted, status = collect_v02_work(threads, data, directory)
         if requests or data.pending:
-            raise BudgetError("v0.2 export-only needs every generated request to be settled")
+            raise BudgetError("export-only needs every generated request to be settled")
         from komembench.generation.production_v02_export import export_v02
 
         summary = export_v02(root, ledger, worlds, accepted, status)
@@ -215,23 +210,23 @@ def run_v02_command(args: argparse.Namespace, ledger: Ledger) -> int:
         return 0
     if verified_v01_rebase(root):
         raise BudgetError(
-            "v0.2 was rebased onto a corrected v0.1 release; only --export-only may run"
+            "the release was rebased onto corrected archived questions; only --export-only may run"
         )
     if args.prices_checked != date.today():
-        raise BudgetError("v0.2 production requires the current --prices-checked date")
+        raise BudgetError("production requires the current --prices-checked date")
     if approval is None:
         cap = args.cap
         remaining = ABSOLUTE_CAP - data.actual - data.pending
         if cap is None or not ZERO < cap <= min(V02_MAX_CAP, remaining):
             raise BudgetError(
-                f"pass --cap at most {min(V02_MAX_CAP, remaining)} USD for the v0.2 authorization"
+                f"pass --cap at most {min(V02_MAX_CAP, remaining)} USD for the generation authorization"
             )
         if not sys.stdin.isatty():
-            raise BudgetError("v0.2 production requires one interactive owner authorization")
+            raise BudgetError("production requires one interactive owner authorization")
         display(preview)
         phrase = f"PAY V02 {scope_hash[:16]} UP TO {cap}"
-        if input(f"Type {phrase} to authorize the complete v0.2 run: ").strip() != phrase:
-            raise BudgetError("the v0.2 run was not authorized")
+        if input(f"Type {phrase} to authorize the complete generation run: ").strip() != phrase:
+            raise BudgetError("the generation run was not authorized")
         approval = V02Approval(
             scope_hash=scope_hash,
             cap_usd=cap,
@@ -260,7 +255,7 @@ def run_v02_command(args: argparse.Namespace, ledger: Ledger) -> int:
             approval,
             progress=lambda row: print(json.dumps(row, ensure_ascii=False), flush=True),
         ),
-        "v0.2 generation",
+        "generation",
     )
     from komembench.generation.production_v02_export import export_v02
 
@@ -270,71 +265,8 @@ def run_v02_command(args: argparse.Namespace, ledger: Ledger) -> int:
 
 
 def generation_command(args: argparse.Namespace, ledger: Ledger) -> int:
-    if args.command == "run-production" and args.version == "v0.2":
-        return run_v02_command(args, ledger)
     if args.command == "run-production":
-        args.target_messages = args.target_messages or 10000
-        args.target_questions = args.target_questions or 200
-        if (args.target_messages, args.target_questions) != (10000, 200):
-            raise BudgetError(
-                "the KoMemBench v0.1 manifest targets 10000 messages and 200 questions"
-            )
-        worlds, threads, selected, scope_hash = production_scope(ledger.directory)
-        directory = ledger.directory / "production-v01"
-        approval_path = directory / "authorization.json"
-        approval = ProductionApproval(scope_hash=scope_hash, cap_usd=PRODUCTION_CAP)
-        data = ledger.read()
-        if approval_path.exists():
-            if ProductionApproval.model_validate_json(approval_path.read_bytes()) != approval:
-                raise BudgetError(
-                    "recorded production authorization does not match the current scope"
-                )
-        elif production_entries(data):
-            raise BudgetError(
-                "the original production authorization must be restored before resuming"
-            )
-        if not args.allow_paid:
-            display(preview_production(threads, selected, data, approval))
-            return 0
-        if args.prices_checked != date.today():
-            raise BudgetError("production requires the current --prices-checked date")
-        check_production_budget(data, approval)
-        if not approval_path.exists():
-            if not sys.stdin.isatty():
-                raise BudgetError("production requires one interactive run authorization")
-            display(preview_production(threads, selected, data, approval))
-            phrase = f"PAY PRODUCTION {scope_hash[:16]}"
-            if input(f"Type {phrase} to authorize the complete production run: ").strip() != phrase:
-                raise BudgetError("the production run was not authorized")
-            with ledger.lock():
-                check_production_budget(ledger.read(), approval)
-                if not approval_path.exists():
-                    write_json(approval_path, approval)
-                    for world in worlds:
-                        write_json(
-                            directory / "world-plans" / f"{world.blueprint.scenario_id}.json", world
-                        )
-        transport = client()
-        for model, mode in [(SONNET, "between_tools"), (HAIKU, "disabled")]:
-            safe_live(partial(transport.check_model, model, 8262, mode), f"metadata for {model}")
-        accepted, blocked = safe_live(
-            partial(
-                run_production,
-                ledger,
-                transport,
-                directory,
-                threads,
-                selected,
-                approval,
-                progress=lambda row: print(json.dumps(row, ensure_ascii=False), flush=True),
-            ),
-            "production generation",
-        )
-        from komembench.generation.production_export import export_production
-
-        summary = export_production(repository(), ledger, worlds, accepted, blocked)
-        display(summary)
-        return 2 if blocked else 0
+        return run_v02_command(args, ledger)
     if args.command == "run-pilot":
         plans = plans_for(args)
         assignments = scope(plans)
@@ -1371,20 +1303,19 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--allow-paid", action="store_true")
     run.add_argument("--prices-checked", type=date.fromisoformat)
     production = commands.add_parser(
-        "run-production", help="preview, generate or resume a versioned production dataset"
+        "run-production", help="preview, generate, resume or rebuild the released dataset"
     )
-    production.add_argument("--version", choices=["v0.1", "v0.2"], default="v0.1")
     production.add_argument("--target-messages", type=int)
     production.add_argument("--target-questions", type=int)
     production.add_argument("--allow-paid", action="store_true")
     production.add_argument("--prices-checked", type=date.fromisoformat)
     production.add_argument(
-        "--cap", type=Decimal, help="v0.2 only: USD authorization, entered once by the owner"
+        "--cap", type=Decimal, help="USD authorization, entered once by the owner"
     )
     production.add_argument(
         "--export-only",
         action="store_true",
-        help="v0.2 only: rebuild the release from settled results without any API call",
+        help="rebuild the release from settled results without any API call",
     )
     quality = commands.add_parser(
         "pilot-quality", help="report measured outcomes and release gates"
